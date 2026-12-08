@@ -195,7 +195,7 @@ export function drawBall(ctx, cam, ball) {
   const ground = worldToScreen(cam, ball.x, ball.y, 0);
   const pos = worldToScreen(cam, ball.x, ball.y, ball.z);
   const s = pos.scale * (cam.height / 800);
-  const r = Math.max(8.5, 13.2 * s);
+  const r = Math.max(10.5, 15.2 * s);
 
   ctx.save();
 
@@ -206,7 +206,7 @@ export function drawBall(ctx, cam, ball) {
       const a = worldToScreen(cam, ball.trail[i - 1].x, ball.trail[i - 1].y, ball.trail[i - 1].z);
       const b = worldToScreen(cam, ball.trail[i].x, ball.trail[i].y, ball.trail[i].z);
       ctx.strokeStyle = ball.trailColor;
-      ctx.globalAlpha = t * 0.52;
+      ctx.globalAlpha = t * 0.58;
       ctx.lineWidth = r * 1.35 * t;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -217,29 +217,42 @@ export function drawBall(ctx, cam, ball) {
     ctx.globalAlpha = 1;
   }
 
-  // Separated ground shadow showing height z clearly
-  const heightShrink = Math.max(0.68, 1 - ball.z * 0.03);
-  ctx.fillStyle = `rgba(2, 12, 6, ${Math.max(0.46, 0.62 - ball.z * 0.018)})`;
+  // Soft elliptical ground shadow offset away from floodlights, showing height z clearly
+  const heightShrink = Math.max(0.64, 1 - ball.z * 0.03);
+  const shAlpha = Math.max(0.42, 0.62 - ball.z * 0.018);
+  const shX = ground.x + (ball.x / 54) * 3.2 * s + 2.0 * s;
+  const shY = ground.y + 2.6 * s;
+  const shRx = r * 1.38 * heightShrink;
+  const shRy = r * 0.62 * heightShrink;
+  ctx.save();
+  ctx.translate(shX, shY);
+  ctx.scale(1, shRy / Math.max(0.1, shRx));
+  const shGrad = ctx.createRadialGradient(0, 0, shRx * 0.12, 0, 0, shRx);
+  shGrad.addColorStop(0, `rgba(1, 12, 6, ${shAlpha.toFixed(3)})`);
+  shGrad.addColorStop(0.6, `rgba(2, 14, 7, ${(shAlpha * 0.55).toFixed(3)})`);
+  shGrad.addColorStop(1, 'rgba(2, 14, 7, 0)');
+  ctx.fillStyle = shGrad;
   ctx.beginPath();
-  ctx.ellipse(ground.x, ground.y + 1.5 * s, r * 1.28 * heightShrink, r * 0.58 * heightShrink, 0, 0, Math.PI * 2);
+  ctx.arc(0, 0, shRx, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 
   // Subtle glow ring when airborne at high speed so the ball reads at thumbnail size
   if (ball.z > 0.6 || ball.trail.length > 4) {
-    const glow = ctx.createRadialGradient(pos.x, pos.y, r * 0.6, pos.x, pos.y, r * 1.9);
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+    const glow = ctx.createRadialGradient(pos.x, pos.y, r * 0.55, pos.x, pos.y, r * 2.0);
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
     glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(pos.x, pos.y, r * 1.9, 0, Math.PI * 2);
+    ctx.arc(pos.x, pos.y, r * 2.0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Soccer ball sphere
-  const sphere = ctx.createRadialGradient(pos.x - r * 0.3, pos.y - r * 0.35, r * 0.12, pos.x, pos.y, r);
+  // Soccer ball sphere with floodlight 3D shading
+  const sphere = ctx.createRadialGradient(pos.x - r * 0.32, pos.y - r * 0.38, r * 0.1, pos.x, pos.y, r);
   sphere.addColorStop(0, '#ffffff');
-  sphere.addColorStop(0.72, '#e8eef5');
-  sphere.addColorStop(1, '#9fb0c2');
+  sphere.addColorStop(0.68, '#ecf2f8');
+  sphere.addColorStop(1, '#8fa3b8');
   ctx.fillStyle = sphere;
   ctx.beginPath();
   ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
@@ -252,19 +265,25 @@ export function drawBall(ctx, cam, ball) {
   ctx.clip();
   ctx.translate(pos.x, pos.y);
   ctx.rotate(ball.rot);
-  ctx.fillStyle = '#181e29';
-  drawPentagon(ctx, 0, 0, r * 0.36);
+  ctx.fillStyle = '#141a24';
+  drawPentagon(ctx, 0, 0, r * 0.37);
   for (let i = 0; i < 5; i++) {
     const a = (i * Math.PI * 2) / 5;
-    drawPentagon(ctx, Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.34);
+    drawPentagon(ctx, Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.35);
   }
   ctx.restore();
 
-  ctx.strokeStyle = '#111824';
-  ctx.lineWidth = Math.max(1.4, 1.7 * s);
+  // Crisp outer rim + specular floodlight glint
+  ctx.strokeStyle = '#0c131f';
+  ctx.lineWidth = Math.max(1.5, 1.8 * s);
   ctx.beginPath();
   ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
   ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(pos.x - r * 0.28, pos.y - r * 0.34, r * 0.26, r * 0.14, -0.5, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }

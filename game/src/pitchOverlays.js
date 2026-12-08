@@ -58,35 +58,48 @@ export function drawPassLane(ctx, cam, from, to) {
   if (len < 12) return;
 
   ctx.save();
-  // Soft cyan outer glow
-  ctx.strokeStyle = 'rgba(94, 242, 255, 0.28)';
-  ctx.lineWidth = 8;
+  // Soft cyan broadcast tactical corridor glow
+  ctx.strokeStyle = 'rgba(94, 242, 255, 0.24)';
+  ctx.lineWidth = 14;
   ctx.lineCap = 'round';
-  ctx.setLineDash([12, 10]);
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
   ctx.stroke();
 
   // Crisp inner dashed pass lane
-  ctx.strokeStyle = 'rgba(210, 252, 255, 0.92)';
-  ctx.lineWidth = 2.8;
-  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = 'rgba(220, 254, 255, 0.95)';
+  ctx.lineWidth = 3.2;
+  ctx.setLineDash([11, 8]);
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Arrowhead pointing into the receiver's run
+  // Directional flow chevrons along the pass corridor
   const ang = Math.atan2(dy, dx);
+  ctx.strokeStyle = 'rgba(130, 248, 255, 0.85)';
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  for (const frac of [0.28, 0.56, 0.80]) {
+    const cx = a.x + dx * frac;
+    const cy = a.y + dy * frac;
+    ctx.beginPath();
+    ctx.moveTo(cx - Math.cos(ang - 0.65) * 9, cy - Math.sin(ang - 0.65) * 9);
+    ctx.lineTo(cx + Math.cos(ang) * 4, cy + Math.sin(ang) * 4);
+    ctx.lineTo(cx - Math.cos(ang + 0.65) * 9, cy - Math.sin(ang + 0.65) * 9);
+    ctx.stroke();
+  }
+
+  // Arrowhead pointing into the receiver's run
   const tipX = b.x - Math.cos(ang) * 16;
   const tipY = b.y - Math.sin(ang) * 16;
-  ctx.fillStyle = '#7ef7ff';
+  ctx.fillStyle = '#8ef8ff';
   ctx.beginPath();
-  ctx.moveTo(tipX + Math.cos(ang) * 10, tipY + Math.sin(ang) * 10);
-  ctx.lineTo(tipX - Math.cos(ang - 0.55) * 11, tipY - Math.sin(ang - 0.55) * 11);
-  ctx.lineTo(tipX - Math.cos(ang + 0.55) * 11, tipY - Math.sin(ang + 0.55) * 11);
+  ctx.moveTo(tipX + Math.cos(ang) * 11, tipY + Math.sin(ang) * 11);
+  ctx.lineTo(tipX - Math.cos(ang - 0.55) * 12, tipY - Math.sin(ang - 0.55) * 12);
+  ctx.lineTo(tipX - Math.cos(ang + 0.55) * 12, tipY - Math.sin(ang + 0.55) * 12);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
