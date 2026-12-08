@@ -44,6 +44,9 @@ export function createTeamPlayers() {
         diveTimer: 0,
         diveDir: 0,
         celebrate: 0,
+        dejected: 0,
+        pressing: false,
+        sprinting: false,
         skin: r.skin,
         hair: r.hair,
       });
@@ -67,6 +70,9 @@ export function resetPlayersForKickoff(players, kickoffTeam = 'home') {
     p.tackleCooldown = 0;
     p.diveTimer = 0;
     p.celebrate = 0;
+    p.dejected = 0;
+    p.pressing = false;
+    p.sprinting = false;
   }
   const striker = players.find((p) => p.team === kickoffTeam && p.role === 'att' && p.homeY > 0);
   if (striker) {
@@ -77,43 +83,81 @@ export function resetPlayersForKickoff(players, kickoffTeam = 'home') {
 
 export function drawPlayer(ctx, cam, p, opts = {}) {
   const pos = worldToScreen(cam, p.x, p.y, 0);
-  const s = pos.scale * (cam.height / 800) * 1.16;
+  const s = Math.pow(pos.scale, 1.45) * (cam.height / 800) * 1.18;
   const team = TEAMS[p.team];
   const isGk = p.role === 'gk';
   const speed = Math.hypot(p.vx, p.vy);
   const stride = speed > 1.2 ? Math.sin(p.runPhase) : 0;
-  const bob = p.celebrate > 0
+  const isSliding = p.celebrate === 2;
+  const isKicking = p.kickTimer > 0 && !isSliding && p.diveTimer <= 0;
+  const isDejected = p.dejected > 0 && p.celebrate <= 0;
+  const bob = p.celebrate === 1
     ? Math.abs(Math.sin(p.runPhase * 2.2)) * 10 * s
-    : Math.abs(stride) * 3.2 * s;
+    : isSliding
+      ? -7 * s
+      : isDejected
+        ? -2.5 * s
+        : Math.abs(stride) * 3.4 * s;
+  const faceDir = Math.cos(p.facing) >= 0 ? 1 : -1;
 
   ctx.save();
   ctx.translate(pos.x, pos.y);
 
-  // Soft ground shadow
-  ctx.fillStyle = 'rgba(2, 12, 8, 0.42)';
+  // Soft ground shadow (wider during knee-slide celebration)
+  ctx.fillStyle = 'rgba(2, 12, 8, 0.44)';
   ctx.beginPath();
-  ctx.ellipse(0, 2 * s, 16 * s, 6.2 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2 * s, (isSliding ? 22 : 16.5) * s, 6.4 * s, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Controlled player selection ring + aim arrow + shot power arc
+  // Turf spray behind knee-sliding scorer
+  if (isSliding) {
+    ctx.strokeStyle = 'rgba(185, 245, 195, 0.75)';
+    ctx.lineWidth = 2.2 * s;
+    ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-faceDir * 8 * s, (1 + i * 2.5) * s);
+      ctx.lineTo(-faceDir * (24 + Math.abs(i) * 4) * s, (-2 + i * 3.2) * s);
+      ctx.stroke();
+    }
+  }
+
+  // Pressing defender ground accent arc
+  if (opts.pressing || p.pressing) {
+    ctx.strokeStyle = 'rgba(255, 68, 68, 0.85)';
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 2 * s, 18.5 * s, 7.6 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Controlled player selection ring + aim arrow + shot power bar
   if (opts.isControlled) {
     drawControlRing(ctx, s, opts.aimAngle ?? p.facing, opts.shotCharge ?? 0, opts.tackleActive);
   } else if (opts.isPassTarget) {
-    ctx.strokeStyle = 'rgba(124, 224, 255, 0.85)';
-    ctx.lineWidth = 2.4 * s;
+    ctx.strokeStyle = 'rgba(124, 224, 255, 0.9)';
+    ctx.lineWidth = 2.6 * s;
     ctx.setLineDash([5 * s, 4 * s]);
     ctx.beginPath();
-    ctx.ellipse(0, 2 * s, 18 * s, 7.8 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 2 * s, 18.5 * s, 8.0 * s, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  // Diving rotation for goalkeepers
+  // Diving, sliding, or mid-kick body tilt
   if (p.diveTimer > 0) {
     const tilt = (p.diveDir || 1) * 0.95;
     ctx.translate(0, -14 * s);
     ctx.rotate(tilt);
     ctx.translate(0, 14 * s);
+  } else if (isSliding) {
+    ctx.translate(0, -14 * s);
+    ctx.rotate(-faceDir * 0.24);
+    ctx.translate(0, 14 * s);
+  } else if (isKicking) {
+    ctx.translate(0, -18 * s);
+    ctx.rotate(-faceDir * 0.14);
+    ctx.translate(0, 18 * s);
   }
 
   const jersey = isGk ? team.gkPrimary : team.primary;
@@ -121,10 +165,19 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   const shorts = isGk ? '#121822' : team.shorts;
   const socks = isGk ? team.gkPrimary : team.socks;
 
-  // Legs & boots
-  const legSwing = stride * 8.5 * s;
-  drawLeg(ctx, -5.5 * s, -17 * s - bob, -5.5 * s - legSwing, 0, s, p.skin, socks);
-  drawLeg(ctx, 5.5 * s, -17 * s - bob, 5.5 * s + legSwing, 0, s, p.skin, socks);
+  // Legs & boots (pose-specific: slide, mid-kick follow-through, or running stride)
+  const legSwing = stride * 8.8 * s;
+  if (isSliding) {
+    drawLeg(ctx, -5 * s, -15 * s - bob, -faceDir * 17 * s, -2 * s, s, p.skin, socks);
+    drawLeg(ctx, 5 * s, -15 * s - bob, -faceDir * 11 * s, 1 * s, s, p.skin, socks);
+  } else if (isKicking) {
+    // Plant foot grounded, striking leg swung high through the shot
+    drawLeg(ctx, -faceDir * 5.5 * s, -17 * s - bob, -faceDir * 8 * s, 0, s, p.skin, socks);
+    drawLeg(ctx, faceDir * 4.5 * s, -17 * s - bob, faceDir * 18.5 * s, -10.5 * s, s, p.skin, socks);
+  } else {
+    drawLeg(ctx, -5.5 * s, -17 * s - bob, -5.5 * s - legSwing, 0, s, p.skin, socks);
+    drawLeg(ctx, 5.5 * s, -17 * s - bob, 5.5 * s + legSwing, 0, s, p.skin, socks);
+  }
 
   // Shorts
   ctx.fillStyle = shorts;
@@ -136,7 +189,7 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   ctx.stroke();
 
   // Jersey torso
-  const torsoY = -50 * s - bob;
+  const torsoY = (-50 + (isDejected ? 3 : 0)) * s - bob;
   ctx.fillStyle = jersey;
   ctx.beginPath();
   ctx.roundRect(-13.5 * s, torsoY, 27 * s, 25 * s, 7 * s);
@@ -169,10 +222,24 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   ctx.roundRect(-13.5 * s, torsoY, 27 * s, 25 * s, 7 * s);
   ctx.stroke();
 
-  // Arms (raised in celebration or swinging while running)
-  const armRaise = p.celebrate > 0 ? -18 * s : stride * 5 * s;
-  drawArm(ctx, -14 * s, torsoY + 5 * s, -20 * s, torsoY + 16 * s + armRaise, s, jersey, p.skin, isGk);
-  drawArm(ctx, 14 * s, torsoY + 5 * s, 20 * s, torsoY + 16 * s - (p.celebrate > 0 ? 18 * s : stride * 5 * s), s, jersey, p.skin, isGk);
+  // Arms (arms-wide slide, raised celebration V, mid-kick balance, dejected hands-on-hips, or running swing)
+  if (isSliding) {
+    drawArm(ctx, -13.5 * s, torsoY + 6 * s, -27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.5 * s, torsoY + 6 * s, 27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
+  } else if (p.celebrate > 0) {
+    drawArm(ctx, -13.5 * s, torsoY + 5 * s, -22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.5 * s, torsoY + 5 * s, 22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
+  } else if (isKicking) {
+    drawArm(ctx, -faceDir * 13.5 * s, torsoY + 5 * s, -faceDir * 24 * s, torsoY - 5 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, faceDir * 13.5 * s, torsoY + 5 * s, faceDir * 21 * s, torsoY + 14 * s, s, jersey, p.skin, isGk);
+  } else if (isDejected) {
+    // Hands dropped on hips / slumped shoulders
+    drawArm(ctx, -13.5 * s, torsoY + 7 * s, -15 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.5 * s, torsoY + 7 * s, 15 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
+  } else {
+    drawArm(ctx, -14 * s, torsoY + 5 * s, -20 * s, torsoY + 16 * s + stride * 5.2 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 14 * s, torsoY + 5 * s, 20 * s, torsoY + 16 * s - stride * 5.2 * s, s, jersey, p.skin, isGk);
+  }
 
   // Bold readable shirt number
   ctx.fillStyle = '#ffffff';
@@ -184,8 +251,8 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   ctx.strokeText(String(p.number), 0, torsoY + 14.5 * s);
   ctx.fillText(String(p.number), 0, torsoY + 14.5 * s);
 
-  // Head & hair
-  const headY = -60 * s - bob;
+  // Head & hair (lowered & tilted forward when dejected)
+  const headY = (-60 + (isDejected ? 7.5 : 0)) * s - bob;
   ctx.fillStyle = p.skin;
   ctx.strokeStyle = '#0b111c';
   ctx.lineWidth = 1.6 * s;
@@ -194,20 +261,36 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   ctx.fill();
   ctx.stroke();
 
-  // Hair cap
+  // Hair cap (tilted further forward when head is down)
   ctx.fillStyle = p.hair;
   ctx.beginPath();
-  ctx.arc(0, headY - 2 * s, 9.2 * s, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.quadraticCurveTo(0, headY - 4.5 * s, -8.8 * s, headY - 2 * s);
+  if (isDejected) {
+    ctx.arc(0, headY - 0.5 * s, 9.3 * s, Math.PI * 0.92, Math.PI * 2.08);
+    ctx.quadraticCurveTo(0, headY + 2.2 * s, -9.0 * s, headY - 0.5 * s);
+  } else {
+    ctx.arc(0, headY - 2 * s, 9.2 * s, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.quadraticCurveTo(0, headY - 4.5 * s, -8.8 * s, headY - 2 * s);
+  }
   ctx.fill();
 
-  // Small directional eye dot showing facing
+  // Directional eyes (looking down at grass when dejected)
   const lookX = Math.cos(p.facing) * 4.2 * s;
+  const eyeY = isDejected ? headY + 4.4 * s : headY + 1 * s;
   ctx.fillStyle = '#14171f';
   ctx.beginPath();
-  ctx.arc(lookX - 1.5 * s, headY + 1 * s, 1.3 * s, 0, Math.PI * 2);
-  ctx.arc(lookX + 2.2 * s, headY + 1 * s, 1.3 * s, 0, Math.PI * 2);
+  ctx.arc(lookX - 1.5 * s, eyeY, 1.3 * s, 0, Math.PI * 2);
+  ctx.arc(lookX + 2.2 * s, eyeY, 1.3 * s, 0, Math.PI * 2);
   ctx.fill();
+
+  // Small overhead stamina bar while controlled player is sprinting
+  if (opts.showStaminaBar) {
+    drawOverheadStamina(ctx, headY - 17 * s, s, p.stamina);
+  }
+
+  // Red pressure chevrons above pressing opponents
+  if (opts.pressing || p.pressing) {
+    drawPressureChevrons(ctx, headY - 16 * s, s);
+  }
 
   ctx.restore();
 }
@@ -277,16 +360,71 @@ function drawControlRing(ctx, s, aimAngle, shotCharge, tackleActive) {
   ctx.closePath();
   ctx.fill();
 
-  // Radial shot power charge bar below feet when charging
+  // Shot power charge meter below feet when charging or firing a power shot
   if (shotCharge > 0.02) {
-    const bw = 34 * s;
-    const bh = 5.5 * s;
+    const bw = 42 * s;
+    const bh = 7.2 * s;
     const bx = -bw * 0.5;
-    const by = 12.5 * s;
-    ctx.fillStyle = 'rgba(6, 14, 24, 0.8)';
-    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-    const col = shotCharge > 0.78 ? '#ff5722' : shotCharge > 0.45 ? '#ffc82e' : '#3be882';
-    ctx.fillStyle = col;
-    ctx.fillRect(bx, by, bw * Math.min(1, shotCharge), bh);
+    const by = 13.5 * s;
+    ctx.fillStyle = 'rgba(6, 14, 24, 0.9)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.3 * s;
+    ctx.beginPath();
+    ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, bh + 3, 3.5 * s);
+    ctx.fill();
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    grad.addColorStop(0, '#3be882');
+    grad.addColorStop(0.55, '#ffd54f');
+    grad.addColorStop(1, '#ff4d1c');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw * Math.min(1, shotCharge), bh, 2.5 * s);
+    ctx.fill();
   }
+}
+
+function drawOverheadStamina(ctx, y, s, stamina) {
+  const bw = 36 * s;
+  const bh = 5.5 * s;
+  const bx = -bw * 0.5;
+  ctx.fillStyle = 'rgba(6, 14, 26, 0.88)';
+  ctx.strokeStyle = 'rgba(180, 235, 255, 0.72)';
+  ctx.lineWidth = 1.1 * s;
+  ctx.beginPath();
+  ctx.roundRect(bx - 1.5, y - 1.5, bw + 3, bh + 3, 3 * s);
+  ctx.fill();
+  ctx.stroke();
+
+  const frac = Math.max(0, Math.min(1, stamina));
+  ctx.fillStyle = frac > 0.4 ? '#2ef296' : frac > 0.2 ? '#ffd54f' : '#ff5733';
+  ctx.beginPath();
+  ctx.roundRect(bx, y, bw * frac, bh, 2 * s);
+  ctx.fill();
+}
+
+function drawPressureChevrons(ctx, y, s) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 2; i++) {
+    const cy = y - i * 6.5 * s;
+    ctx.strokeStyle = 'rgba(10, 12, 18, 0.78)';
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(-6.5 * s, cy - 3.8 * s);
+    ctx.lineTo(0, cy + 1.8 * s);
+    ctx.lineTo(6.5 * s, cy - 3.8 * s);
+    ctx.stroke();
+
+    ctx.strokeStyle = i === 0 ? '#ff3d3d' : '#ff7b4a';
+    ctx.lineWidth = 2.4 * s;
+    ctx.beginPath();
+    ctx.moveTo(-6.5 * s, cy - 3.8 * s);
+    ctx.lineTo(0, cy + 1.8 * s);
+    ctx.lineTo(6.5 * s, cy - 3.8 * s);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
