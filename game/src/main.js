@@ -88,6 +88,7 @@ function startNewMatch() {
   resetBall(world.ball, 0, 0);
   world.celebration.active = false;
   world.celebration.particles.length = 0;
+  world.celebration.mesh.count = 0;
   world.controlledId = 'home_9';
   world.shotCharge = 0;
   announce('Kick off: Harbor Kites versus Ember Foxes');
