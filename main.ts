@@ -1,7 +1,8 @@
 // FLOODLIGHT DERBY 3D — a make.fun best-soccer-game entry (Node 22, standard library only).
 // Copies the offline 3D browser game in game/ (plain ES modules, vendored three.js r170,
-// broadcast 2D HUD overlay, and procedural Web Audio, zero network calls) and screenshots/
-// to MAKEFUN_OUTPUT_DIR (default /output), then writes dossier.json via vendor/makefun-game.ts.
+// tight TV-broadcast framing, rim-lit 3D players with team rings, crisp DOM HUD + compact radar,
+// and procedural Web Audio, zero network calls) and screenshots/ to MAKEFUN_OUTPUT_DIR
+// (default /output), then writes dossier.json via vendor/makefun-game.ts.
 //
 // Serve locally with `node serve.ts` and open http://localhost:8080.
 // Package locally with:
