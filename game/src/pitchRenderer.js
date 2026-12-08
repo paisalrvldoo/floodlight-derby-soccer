@@ -271,7 +271,7 @@ function drawAdBoards(ctx, cam) {
   }
 }
 
-function drawTurfAndStripes(ctx, cam) {
+function drawTurfAndStripes(ctx, cam, time = 0) {
   const padX = 18;
   const padYFar = 2.6;
   const padYNear = 14;
@@ -282,9 +282,9 @@ function drawTurfAndStripes(ctx, cam) {
 
   // Outer emerald apron
   const apron = ctx.createLinearGradient(0, aTL.y, 0, aBL.y);
-  apron.addColorStop(0, '#134424');
-  apron.addColorStop(0.5, '#19582e');
-  apron.addColorStop(1, '#123d21');
+  apron.addColorStop(0, '#0f381e');
+  apron.addColorStop(0.5, '#144c27');
+  apron.addColorStop(1, '#0c2f19');
   ctx.fillStyle = apron;
   ctx.beginPath();
   ctx.moveTo(aTL.x, aTL.y);
@@ -294,9 +294,19 @@ function drawTurfAndStripes(ctx, cam) {
   ctx.closePath();
   ctx.fill();
 
-  // Alternating mowed grass stripes inside the playing pitch
+  // Stronger alternating mowed grass stripes with subtle vertical depth shading
   const stripes = 12;
   const stripeW = (PITCH.halfW * 2) / stripes;
+  const darkStripe = ctx.createLinearGradient(0, aTL.y, 0, aBL.y);
+  darkStripe.addColorStop(0, '#14622e');
+  darkStripe.addColorStop(0.55, '#1b7a3a');
+  darkStripe.addColorStop(1, '#176c32');
+
+  const lightStripe = ctx.createLinearGradient(0, aTL.y, 0, aBL.y);
+  lightStripe.addColorStop(0, '#238e44');
+  lightStripe.addColorStop(0.55, '#2da854');
+  lightStripe.addColorStop(1, '#269448');
+
   for (let i = 0; i < stripes; i++) {
     const x0 = -PITCH.halfW + i * stripeW;
     const x1 = x0 + stripeW;
@@ -305,7 +315,7 @@ function drawTurfAndStripes(ctx, cam) {
     const br = worldToScreen(cam, x1, PITCH.halfH);
     const bl = worldToScreen(cam, x0, PITCH.halfH);
 
-    ctx.fillStyle = i % 2 === 0 ? '#1f7b3c' : '#268f46';
+    ctx.fillStyle = i % 2 === 0 ? darkStripe : lightStripe;
     ctx.beginPath();
     ctx.moveTo(tl.x, tl.y);
     ctx.lineTo(tr.x, tr.y);
@@ -315,14 +325,41 @@ function drawTurfAndStripes(ctx, cam) {
     ctx.fill();
   }
 
-  // Floodlight illumination glow over the central turf
-  const c = worldToScreen(cam, 0, 0);
-  const sheen = ctx.createRadialGradient(c.x, c.y, 40, c.x, c.y, cam.width * 0.48);
-  sheen.addColorStop(0, 'rgba(215, 255, 225, 0.14)');
-  sheen.addColorStop(0.65, 'rgba(180, 240, 200, 0.04)');
-  sheen.addColorStop(1, 'rgba(0, 14, 24, 0.24)');
-  ctx.fillStyle = sheen;
+  // Four overlapping elliptical floodlight pools of light on the grass
+  const pools = [
+    { wx: -34, wy: -6, rx: 0.28, ry: 0.22, a: 0.13 },
+    { wx: -12, wy: 4, rx: 0.30, ry: 0.24, a: 0.14 },
+    { wx: 12, wy: 4, rx: 0.30, ry: 0.24, a: 0.14 },
+    { wx: 34, wy: -6, rx: 0.28, ry: 0.22, a: 0.13 },
+  ];
+  const flicker = 0.96 + Math.sin(time * 6.4) * 0.04;
+  ctx.save();
+  for (const pl of pools) {
+    const sc = worldToScreen(cam, pl.wx, pl.wy);
+    const rad = cam.width * pl.rx;
+    ctx.save();
+    ctx.translate(sc.x, sc.y);
+    ctx.scale(1, pl.ry / pl.rx);
+    const g = ctx.createRadialGradient(0, 0, rad * 0.08, 0, 0, rad);
+    g.addColorStop(0, `rgba(232, 255, 226, ${(pl.a * flicker).toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(200, 248, 212, ${(pl.a * 0.42 * flicker).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(200, 248, 212, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Soft stadium night vignette around outer apron and corners
+  const c = worldToScreen(cam, 0, 2);
+  const vig = ctx.createRadialGradient(c.x, c.y, cam.width * 0.24, c.x, c.y, cam.width * 0.62);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(0.68, 'rgba(3, 12, 22, 0.14)');
+  vig.addColorStop(1, 'rgba(2, 8, 18, 0.50)');
+  ctx.fillStyle = vig;
   ctx.fillRect(0, aTL.y, cam.width, cam.height - aTL.y);
+  ctx.restore();
 }
 
 function drawPitchMarkings(ctx, cam, time) {
@@ -438,8 +475,11 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
 
   ctx.save();
   if (layer === 'back' || layer === 'both') {
-    // Subtle turf shadow inside goal
-    ctx.fillStyle = 'rgba(0, 12, 8, 0.28)';
+    // Deep recessed turf shadow inside goal mouth
+    const floorGrad = ctx.createLinearGradient(flB.x, flB.y, blB.x, blB.y);
+    floorGrad.addColorStop(0, 'rgba(0, 10, 6, 0.22)');
+    floorGrad.addColorStop(1, 'rgba(0, 10, 8, 0.46)');
+    ctx.fillStyle = floorGrad;
     ctx.beginPath();
     ctx.moveTo(flB.x, flB.y);
     ctx.lineTo(blB.x, blB.y);
@@ -448,14 +488,14 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
     ctx.closePath();
     ctx.fill();
 
-    // Back net & far-side net mesh (dramatic curved billow when bulging)
-    drawNetQuad(ctx, blT, bnT, bnB, blB, 7, 5, bulge, side * bulge * 22);
-    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.6, side * bulge * 10);
-    drawNetQuad(ctx, flT, fnT, bnT, blT, 7, 3, bulge * 0.5, side * bulge * 10);
+    // Depth-shaded back net, far-side net, and floodlit roof net
+    drawNetQuad(ctx, blT, bnT, bnB, blB, 8, 5, bulge, side * bulge * 24, 'back');
+    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.6, side * bulge * 10, 'back');
+    drawNetQuad(ctx, flT, fnT, bnT, blT, 8, 3, bulge * 0.5, side * bulge * 10, 'roof');
 
-    // Back support frame
-    ctx.strokeStyle = 'rgba(215, 228, 240, 0.72)';
-    ctx.lineWidth = 2.2;
+    // Metallic depth-shaded back support stanchions
+    ctx.strokeStyle = 'rgba(175, 198, 218, 0.72)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(flB.x, flB.y); ctx.lineTo(blB.x, blB.y); ctx.lineTo(bnB.x, bnB.y);
     ctx.moveTo(blB.x, blB.y); ctx.lineTo(blT.x, blT.y); ctx.lineTo(bnT.x, bnT.y);
@@ -463,29 +503,39 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
     ctx.moveTo(flT.x, flT.y); ctx.lineTo(blT.x, blT.y);
     ctx.stroke();
 
-    // Far post
-    drawPost(ctx, flB, flT, 4.4);
+    // Far post (slightly cooler/thinner for perspective depth)
+    drawPost(ctx, flB, flT, 4.6, 0.88);
   }
 
   if (layer === 'front' || layer === 'both') {
-    // Near-side net mesh
-    drawNetQuad(ctx, fnT, bnT, bnB, fnB, 4, 5, bulge * 0.5);
-    ctx.strokeStyle = 'rgba(220, 232, 244, 0.75)';
-    ctx.lineWidth = 2.2;
+    // Near-side net mesh (brighter floodlit foreground)
+    drawNetQuad(ctx, fnT, bnT, bnB, fnB, 4, 5, bulge * 0.5, 0, 'front');
+    ctx.strokeStyle = 'rgba(218, 234, 248, 0.84)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(fnB.x, fnB.y); ctx.lineTo(bnB.x, bnB.y);
     ctx.moveTo(fnT.x, fnT.y); ctx.lineTo(bnT.x, bnT.y);
     ctx.stroke();
 
-    // Front crossbar and near post
-    drawPost(ctx, flT, fnT, 4.8);
-    drawPost(ctx, fnB, fnT, 5.2);
+    // Front crossbar and near post with cylindrical shading
+    drawPost(ctx, flT, fnT, 5.2, 1.0);
+    drawPost(ctx, fnB, fnT, 5.8, 1.0);
   }
   ctx.restore();
 }
 
-function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0) {
-  ctx.fillStyle = bulge > 0.1 ? 'rgba(235, 248, 255, 0.34)' : 'rgba(225, 240, 255, 0.14)';
+function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0, shade = 'front') {
+  const isBack = shade === 'back';
+  const isRoof = shade === 'roof';
+  const fillGrad = ctx.createLinearGradient(p0.x, p0.y, p3.x, p3.y);
+  if (bulge > 0.1) {
+    fillGrad.addColorStop(0, isRoof ? 'rgba(245, 252, 255, 0.40)' : 'rgba(232, 248, 255, 0.36)');
+    fillGrad.addColorStop(1, 'rgba(130, 175, 205, 0.24)');
+  } else {
+    fillGrad.addColorStop(0, isRoof ? 'rgba(235, 248, 255, 0.22)' : isBack ? 'rgba(170, 205, 228, 0.14)' : 'rgba(225, 242, 255, 0.18)');
+    fillGrad.addColorStop(1, isBack ? 'rgba(14, 34, 48, 0.24)' : 'rgba(40, 68, 86, 0.12)');
+  }
+  ctx.fillStyle = fillGrad;
   ctx.beginPath();
   ctx.moveTo(p0.x, p0.y);
   ctx.quadraticCurveTo((p0.x + p1.x) * 0.5 + curveX * 0.6, (p0.y + p1.y) * 0.5, p1.x, p1.y);
@@ -495,8 +545,10 @@ function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = bulge > 0.1 ? 'rgba(255, 255, 255, 0.72)' : 'rgba(240, 248, 255, 0.44)';
-  ctx.lineWidth = bulge > 0.1 ? 1.4 : 1;
+  ctx.strokeStyle = bulge > 0.1
+    ? 'rgba(255, 255, 255, 0.78)'
+    : isBack ? 'rgba(198, 222, 240, 0.38)' : isRoof ? 'rgba(242, 250, 255, 0.54)' : 'rgba(236, 246, 255, 0.52)';
+  ctx.lineWidth = bulge > 0.1 ? 1.4 : (isBack ? 0.95 : 1.1);
   const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   for (let i = 1; i < cols; i++) {
     const t = i / cols;
@@ -522,19 +574,29 @@ function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0) {
   }
 }
 
-function drawPost(ctx, a, b, width) {
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = width + 2;
+function drawPost(ctx, a, b, width, brightness = 1) {
   ctx.lineCap = 'round';
+  // Soft drop shadow behind cylindrical post
+  ctx.strokeStyle = 'rgba(2, 10, 14, 0.44)';
+  ctx.lineWidth = width + 2.4;
   ctx.beginPath();
-  ctx.moveTo(a.x + 1.5, a.y + 1.5);
-  ctx.lineTo(b.x + 1.5, b.y + 1.5);
+  ctx.moveTo(a.x + 1.8, a.y + 2.0);
+  ctx.lineTo(b.x + 1.8, b.y + 2.0);
   ctx.stroke();
 
-  ctx.strokeStyle = '#f6fbff';
+  // Shaded underside / cylindrical metal core
+  ctx.strokeStyle = brightness < 0.95 ? '#b9cadb' : '#c8daea';
   ctx.lineWidth = width;
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+
+  // Bright floodlight specular highlight ridge along post face
+  ctx.strokeStyle = brightness < 0.95 ? '#e6f2fc' : '#ffffff';
+  ctx.lineWidth = Math.max(1.5, width * 0.46);
+  ctx.beginPath();
+  ctx.moveTo(a.x - 0.8, a.y - 0.6);
+  ctx.lineTo(b.x - 0.8, b.y - 0.6);
   ctx.stroke();
 }
