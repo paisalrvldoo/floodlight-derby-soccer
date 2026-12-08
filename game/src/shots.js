@@ -56,6 +56,7 @@ function buildTrail(x0, y0, z0, x1, y1, z1, steps = 13, arcZ = 0) {
 export function applyShotScene(world, cam, shotName, rng) {
   const { players, ball, clock, stats, celebration } = world;
   world.shotMode = true;
+  world.powerShotChip = false;
   world.time = 4.2;
 
   if (shotName === 'cover') {
@@ -64,30 +65,31 @@ export function applyShotScene(world, cam, shotName, rng) {
     clock.score = { home: 1, away: 1 };
     clock.realElapsed = matchTimeToReal(63, 12);
     world.controlledId = 'home_9';
-    world.aimAngle = -0.22;
-    world.shotCharge = 0.84;
+    world.aimAngle = -0.36;
+    world.shotCharge = 0.92;
+    world.powerShotChip = true;
 
-    placePlayer(players, 'home_1', -48, 2, 0.08, { vx: 1 });
+    placePlayer(players, 'home_1', -47.2, 1.5, 0.06, { vx: 1 });
     placePlayer(players, 'home_4', -18, -14, 0.25, { vx: 12, vy: 2, runPhase: 1.2 });
     placePlayer(players, 'home_6', -8, 22, 0.15, { vx: 15, vy: -2, runPhase: 2.5 });
-    placePlayer(players, 'home_7', 14, -15, 0.45, { vx: 17, vy: 5, runPhase: 4.1 });
-    placePlayer(players, 'home_9', 20, 12, -0.32, { vx: 15, vy: -4, runPhase: 5.2, kickTimer: 0.14, stamina: 0.76 });
+    placePlayer(players, 'home_7', 13, -15, 0.42, { vx: 17, vy: 5, runPhase: 4.1 });
+    placePlayer(players, 'home_9', 18.5, 11.8, -0.44, { vx: 16, vy: -5, runPhase: 5.2, kickTimer: 0.24, stamina: 0.78 });
 
-    placePlayer(players, 'away_1', 48.5, 1.8, Math.PI, { diveTimer: 0.38, diveDir: -1 });
-    placePlayer(players, 'away_3', 30, -10, 2.45, { vx: -10, vy: 6, runPhase: 2.1 });
-    placePlayer(players, 'away_5', 13, 21.5, -0.45, { vx: 13, vy: -8, runPhase: 0.9 });
+    placePlayer(players, 'away_1', 47.6, 2.6, Math.PI, { diveTimer: 0.44, diveDir: -1 });
+    placePlayer(players, 'away_3', 29.5, -12.5, 2.35, { vx: -10, vy: 6, runPhase: 2.1 });
+    placePlayer(players, 'away_5', 11.5, 21.8, -0.45, { vx: 13, vy: -8, runPhase: 0.9 });
     placePlayer(players, 'away_8', 0, -4, 0.2, { vx: 12, vy: 2, runPhase: 3.4 });
     placePlayer(players, 'away_11', -24, 19, 0.25, { vx: 9, vy: -2, runPhase: 4.8 });
 
     ball.ownerId = null;
-    ball.x = 36.5;
-    ball.y = 2.0;
-    ball.z = 4.6;
-    ball.vx = 54;
-    ball.vy = -12;
-    ball.vz = 3.5;
-    ball.trailColor = '#ffcf48';
-    ball.trail = buildTrail(22.0, 10.6, 0.5, 36.5, 2.0, 4.6, 14, 1.0);
+    ball.x = 37.8;
+    ball.y = -1.6;
+    ball.z = 7.2;
+    ball.vx = 58;
+    ball.vy = -14;
+    ball.vz = 4.2;
+    ball.trailColor = '#ffd84d';
+    ball.trail = buildTrail(20.6, 10.4, 0.7, 37.8, -1.6, 7.2, 20, 2.4);
     return;
   }
 

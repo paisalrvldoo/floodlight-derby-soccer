@@ -125,17 +125,17 @@ export function syncPlayerMeshes(playerRig, players, world) {
       rig.ring.material.opacity = 0.65;
     }
 
-    // Body orientation, jump bob, and goalkeeper dive tilt
+    // Body orientation, jump bob, and full-stretch goalkeeper dive tilt
     rig.body.rotation.set(0, Math.PI / 2 - p.facing, 0);
     if (p.diveTimer > 0) {
       const dir = p.diveDir || 1;
       const sideSign = p.team === 'home' ? 1 : -1;
-      rig.body.position.y = 1.95;
-      rig.body.rotation.z = sideSign * dir * 1.34;
-      rig.armL.rotation.set(-2.85, 0, 0.15);
-      rig.armR.rotation.set(-2.85, 0, -0.15);
-      rig.legL.rotation.x = 0.44;
-      rig.legR.rotation.x = -0.34;
+      rig.body.position.y = 2.75;
+      rig.body.rotation.z = sideSign * dir * 1.48;
+      rig.armL.rotation.set(-3.04, 0, 0.1);
+      rig.armR.rotation.set(-3.04, 0, -0.1);
+      rig.legL.rotation.x = 0.52;
+      rig.legR.rotation.x = -0.24;
       continue;
     }
 
@@ -143,15 +143,19 @@ export function syncPlayerMeshes(playerRig, players, world) {
     const hop = p.celebrate > 0
       ? Math.abs(Math.sin(p.runPhase * 2.1)) * (isScorer ? 0.75 : 1.3)
       : Math.abs(stride) * 0.34;
-    rig.body.position.y = hop;
-    rig.body.rotation.x = p.tackleTimer > 0 ? 0.38 : isScorer ? 0.14 : speed > 16 ? 0.1 : 0;
+    rig.body.position.y = p.kickTimer > 0 ? 0.45 : hop;
+    rig.body.rotation.x = p.tackleTimer > 0
+      ? 0.38
+      : p.kickTimer > 0
+        ? -0.22
+        : isScorer ? 0.14 : speed > 16 ? 0.1 : 0;
 
-    // Swinging limbs (running, kicking, or goal celebration)
+    // Swinging limbs (running, dramatic follow-through kick, or goal celebration)
     if (p.kickTimer > 0) {
-      rig.legR.rotation.x = -0.95;
-      rig.legL.rotation.x = 0.42;
-      rig.armL.rotation.set(-0.65, 0, 0.25);
-      rig.armR.rotation.set(0.55, 0, -0.25);
+      rig.legR.rotation.x = -1.42;
+      rig.legL.rotation.x = 0.64;
+      rig.armL.rotation.set(-0.85, 0, 0.62);
+      rig.armR.rotation.set(0.68, 0, -0.52);
     } else if (isScorer && p.celebrate > 0) {
       // Iconic wide arms-out airplane celebration for the goal scorer
       rig.armL.rotation.set(-0.25, 0, 1.38);
@@ -189,7 +193,7 @@ function buildSinglePlayer(p, shadowGeo, shadowMat, teamRingGeo, ctrlRingGeo, ar
     : (p.team === 'home' ? 0x30cfff : 0xff7828);
 
   const root = new THREE.Group();
-  root.scale.set(1.56, 1.66, 1.56);
+  root.scale.set(1.80, 1.91, 1.80);
 
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;
@@ -225,10 +229,10 @@ function buildSinglePlayer(p, shadowGeo, shadowMat, teamRingGeo, ctrlRingGeo, ar
   const hairMat = new THREE.MeshStandardMaterial({ color: p.hair, roughness: 0.82 });
   const jerseyMat = new THREE.MeshStandardMaterial({
     color: jerseyHex,
-    roughness: 0.42,
-    metalness: 0.06,
+    roughness: 0.34,
+    metalness: 0.08,
     emissive: emissiveHex,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.48,
   });
   const shortsMat = new THREE.MeshStandardMaterial({
     color: shortsHex,
@@ -255,17 +259,17 @@ function buildSinglePlayer(p, shadowGeo, shadowMat, teamRingGeo, ctrlRingGeo, ar
   const backTex = createJerseyTexture(p.team, jerseyHex, stripeHex, p.number, isGk, true, maxAniso);
   const frontMat = new THREE.MeshStandardMaterial({
     map: frontTex,
-    roughness: 0.4,
-    metalness: 0.05,
+    roughness: 0.34,
+    metalness: 0.08,
     emissive: emissiveHex,
-    emissiveIntensity: 0.36,
+    emissiveIntensity: 0.42,
   });
   const backMat = new THREE.MeshStandardMaterial({
     map: backTex,
-    roughness: 0.4,
-    metalness: 0.05,
+    roughness: 0.34,
+    metalness: 0.08,
     emissive: emissiveHex,
-    emissiveIntensity: 0.36,
+    emissiveIntensity: 0.42,
   });
   const torso = new THREE.Mesh(new THREE.BoxGeometry(2.12, 2.16, 1.16), [
     jerseyMat, jerseyMat, jerseyMat, jerseyMat, frontMat, backMat,
@@ -349,9 +353,10 @@ function buildLeg(shortsMat, skinMat, sockMat, bootMat) {
 
 function createJerseyTexture(teamId, primary, secondary, number, isGk, isBack, maxAniso) {
   const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 256;
+  cv.width = 512;
+  cv.height = 512;
   const ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
 
   ctx.fillStyle = primary;
   ctx.fillRect(0, 0, 256, 256);
@@ -383,17 +388,17 @@ function createJerseyTexture(teamId, primary, secondary, number, isGk, isBack, m
     ctx.fill();
   }
 
-  // Big, ultra-crisp shirt number on both front & back for thumbnail readability
+  // Big, ultra-crisp 2x shirt number on both front & back for thumbnail readability
   const numStr = String(number);
   const fontSize = isBack
-    ? (numStr.length > 1 ? 148 : 174)
-    : (numStr.length > 1 ? 124 : 148);
+    ? (numStr.length > 1 ? 156 : 186)
+    : (numStr.length > 1 ? 132 : 158);
   ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = isBack ? 30 : 26;
-  ctx.strokeStyle = 'rgba(5, 11, 22, 0.98)';
+  ctx.lineWidth = isBack ? 34 : 28;
+  ctx.strokeStyle = 'rgba(4, 10, 20, 0.99)';
   const numY = isBack ? 142 : 146;
   ctx.strokeText(numStr, 128, numY);
   ctx.fillStyle = '#ffffff';

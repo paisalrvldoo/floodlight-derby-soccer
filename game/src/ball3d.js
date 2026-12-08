@@ -2,8 +2,8 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 
-const BALL_VIS_R = 1.92;
-const MAX_TRAIL = 16;
+const BALL_VIS_R = 2.04;
+const MAX_TRAIL = 22;
 
 export function createBall3D(scene, renderer) {
   const group = new THREE.Group();
@@ -36,18 +36,19 @@ export function createBall3D(scene, renderer) {
   );
   sphere.add(rimShell);
 
-  // Clear dark ground shadow on grass so airborne shots read clearly
+  // Clear dark ground shadow directly on grass under the ball so airborne shots pop
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(BALL_VIS_R * 1.24, 22),
-    new THREE.MeshBasicMaterial({ color: 0x020d06, transparent: true, opacity: 0.64, depthWrite: false }),
+    new THREE.CircleGeometry(BALL_VIS_R * 1.38, 24),
+    new THREE.MeshBasicMaterial({ color: 0x010904, transparent: true, opacity: 0.72, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.05;
+  shadow.position.y = 0.06;
   group.add(shadow);
 
-  // Pooled 3D trail beads behind fast shots and passes
-  const trailGeo = new THREE.SphereGeometry(1, 8, 8);
+  // Pooled 3D trail beads + additive glow halos behind fast shots and passes
+  const trailGeo = new THREE.SphereGeometry(1, 10, 10);
   const trailBeads = [];
+  const trailHalos = [];
   for (let i = 0; i < MAX_TRAIL; i++) {
     const mat = new THREE.MeshBasicMaterial({
       color: 0x7ce0ff,
@@ -59,37 +60,60 @@ export function createBall3D(scene, renderer) {
     bead.visible = false;
     group.add(bead);
     trailBeads.push(bead);
+
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xfff5c0,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const halo = new THREE.Mesh(trailGeo, haloMat);
+    halo.visible = false;
+    group.add(halo);
+    trailHalos.push(halo);
   }
 
   scene.add(group);
-  return { group, sphere, shadow, trailBeads };
+  return { group, sphere, shadow, trailBeads, trailHalos };
 }
 
 export function syncBall3D(ball3d, ball) {
   ball3d.sphere.position.set(ball.x, BALL_VIS_R + ball.z, ball.y);
   ball3d.sphere.rotation.set(ball.rot * 0.7, ball.rot * 0.45, -ball.rot * 0.9);
 
-  // Scale & soften ground shadow with ball altitude
-  const shrink = Math.max(0.52, 1 - ball.z * 0.048);
-  ball3d.shadow.position.set(ball.x, 0.05, ball.y);
+  // Keep ground shadow unmistakable under high airborne power shots
+  const shrink = Math.max(0.68, 1 - ball.z * 0.036);
+  ball3d.shadow.position.set(ball.x, 0.06, ball.y);
   ball3d.shadow.scale.set(shrink, shrink, 1);
-  ball3d.shadow.material.opacity = Math.max(0.28, 0.66 - ball.z * 0.032);
+  ball3d.shadow.material.opacity = Math.max(0.46, 0.74 - ball.z * 0.028);
 
   const len = Math.min(MAX_TRAIL, ball.trail.length);
   const color = new THREE.Color(ball.trailColor || '#7ce0ff');
+  const coreColor = color.clone().lerp(new THREE.Color(0xffffff), 0.45);
   for (let i = 0; i < MAX_TRAIL; i++) {
     const bead = ball3d.trailBeads[i];
+    const halo = ball3d.trailHalos[i];
     if (i < len) {
       const pt = ball.trail[ball.trail.length - len + i];
       const t = (i + 1) / (len + 1);
-      const rad = BALL_VIS_R * (0.28 + t * 0.56);
+      const rad = BALL_VIS_R * (0.24 + t * 0.62);
+      const py = BALL_VIS_R * 0.92 + pt.z;
+
       bead.visible = true;
-      bead.position.set(pt.x, BALL_VIS_R * 0.9 + pt.z, pt.y);
+      bead.position.set(pt.x, py, pt.y);
       bead.scale.setScalar(rad);
-      bead.material.color.copy(color);
-      bead.material.opacity = t * 0.78;
+      bead.material.color.copy(t > 0.55 ? coreColor : color);
+      bead.material.opacity = 0.16 + t * 0.78;
+
+      halo.visible = true;
+      halo.position.set(pt.x, py, pt.y);
+      halo.scale.setScalar(rad * 1.62);
+      halo.material.color.copy(color);
+      halo.material.opacity = t * 0.34;
     } else {
       bead.visible = false;
+      halo.visible = false;
     }
   }
 }
