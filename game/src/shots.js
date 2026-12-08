@@ -35,12 +35,16 @@ function placePlayer(players, id, x, y, facing, extra = {}) {
   p.vy = extra.vy ?? 0;
   p.runPhase = extra.runPhase ?? p.number;
   p.stamina = extra.stamina ?? 0.82;
+  p.kickTimer = extra.kickTimer ?? 0;
   p.diveTimer = extra.diveTimer ?? 0;
   p.diveDir = extra.diveDir ?? 0;
   p.celebrate = extra.celebrate ?? 0;
+  p.dejected = extra.dejected ?? 0;
+  p.pressing = extra.pressing ?? false;
+  p.sprinting = extra.sprinting ?? false;
 }
 
-function buildTrail(x0, y0, z0, x1, y1, z1, steps = 13, arcZ = 0) {
+function buildTrail(x0, y0, z0, x1, y1, z1, steps = 14, arcZ = 0) {
   const trail = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
@@ -56,6 +60,13 @@ export function applyShotScene(world, cam, shotName, rng) {
   const { players, ball, clock, stats, celebration } = world;
   world.shotMode = true;
   world.time = 4.2;
+  world.passTargetId = null;
+  world.passLane = null;
+  world.aimWorld = null;
+  world.powerShotArc = null;
+  world.powerShotTimer = 0;
+  world.dustPuffs.length = 0;
+  world.showOverheadStamina = false;
 
   if (shotName === 'cover') {
     clock.phase = 'playing';
@@ -63,30 +74,41 @@ export function applyShotScene(world, cam, shotName, rng) {
     clock.score = { home: 1, away: 1 };
     clock.realElapsed = matchTimeToReal(63, 12);
     world.controlledId = 'home_9';
-    world.aimAngle = -0.22;
-    world.shotCharge = 0.84;
+    world.aimAngle = -0.46;
+    world.shotCharge = 0.92;
 
+    // Spread all 10 players across the entire pitch, with 4 larger players in the lower half
     placePlayer(players, 'home_1', -47.5, 1, 0, { vx: 1 });
-    placePlayer(players, 'home_4', -16, -14, 0.15, { vx: 12, vy: 2, runPhase: 1.2 });
-    placePlayer(players, 'home_6', -5, 16, -0.1, { vx: 14, vy: -3, runPhase: 2.5 });
-    placePlayer(players, 'home_7', 16, -15, 0.35, { vx: 17, vy: 5, runPhase: 4.1 });
-    placePlayer(players, 'home_9', 23.5, 7.5, -0.24, { vx: 15, vy: -4, runPhase: 5.2, stamina: 0.76 });
+    placePlayer(players, 'home_4', -20, -17, 0.12, { vx: 12, vy: 2, runPhase: 1.2 });
+    placePlayer(players, 'home_6', -8, 25, -0.1, { vx: 15, vy: -3, runPhase: 2.5 });
+    placePlayer(players, 'home_7', 11, -19, 0.28, { vx: 18, vy: 5, runPhase: 4.1 });
+    placePlayer(players, 'home_9', 21.5, 13.5, -0.46, { vx: 14, vy: -5, kickTimer: 0.22, stamina: 0.74 });
 
-    placePlayer(players, 'away_1', 48.2, 2.2, Math.PI, { diveTimer: 0.38, diveDir: -1 });
-    placePlayer(players, 'away_3', 31, -9, 2.6, { vx: -10, vy: 6, runPhase: 2.1 });
-    placePlayer(players, 'away_5', 18, 13.5, -0.6, { vx: 13, vy: -8, runPhase: 0.9 });
-    placePlayer(players, 'away_8', -1, -5, 0.1, { vx: 12, vy: 2, runPhase: 3.4 });
-    placePlayer(players, 'away_11', -21, 11, 0.05, { vx: 9, vy: -2, runPhase: 4.8 });
+    placePlayer(players, 'away_1', 48.2, 2.0, Math.PI, { diveTimer: 0.4, diveDir: -1 });
+    placePlayer(players, 'away_3', 31, -16, 2.3, { vx: -11, vy: 8, runPhase: 2.1 });
+    placePlayer(players, 'away_5', 14.5, 22.5, -0.75, { vx: 15, vy: -10, runPhase: 0.9 });
+    placePlayer(players, 'away_8', -3, -5, 0.1, { vx: 13, vy: 3, runPhase: 3.4 });
+    placePlayer(players, 'away_11', -29, 20.5, 0.05, { vx: 10, vy: -2, runPhase: 4.8 });
 
+    // Rising power shot high in the air with clear shadow far below and dotted arc to top corner
     ball.ownerId = null;
-    ball.x = 36.2;
-    ball.y = 1.4;
-    ball.z = 4.4;
-    ball.vx = 54;
-    ball.vy = -12;
-    ball.vz = 3.5;
+    ball.x = 37.5;
+    ball.y = 3.2;
+    ball.z = 7.4;
+    ball.vx = 56;
+    ball.vy = -18;
+    ball.vz = 4.2;
     ball.trailColor = '#ffcf48';
-    ball.trail = buildTrail(25.2, 6.6, 0.3, 36.2, 1.4, 4.4, 14, 0.9);
+    ball.trail = buildTrail(23.2, 12.2, 0.6, 37.5, 3.2, 7.4, 15, 1.4);
+
+    const arcPoints = [
+      ...buildTrail(23.2, 12.2, 0.6, 37.5, 3.2, 7.4, 10, 1.4),
+      ...buildTrail(37.5, 3.2, 7.4, 53.6, -5.4, 4.3, 10, 0.9).slice(1),
+    ];
+    world.powerShotArc = {
+      points: arcPoints,
+      labelWorld: { x: 29.0, y: -3.2, z: 9.2 },
+    };
     return;
   }
 
@@ -99,30 +121,32 @@ export function applyShotScene(world, cam, shotName, rng) {
     world.aimAngle = 0;
     world.shotCharge = 0;
 
-    placePlayer(players, 'home_1', -46, 0, 0, { celebrate: 1, runPhase: 1.3 });
-    placePlayer(players, 'home_4', -11, -13, 0.2, { celebrate: 1, runPhase: 2.2 });
-    placePlayer(players, 'home_6', 4, 15, -0.15, { celebrate: 1, runPhase: 3.1 });
-    placePlayer(players, 'home_7', 24, -12, 0.5, { celebrate: 1, runPhase: 0.7 });
-    placePlayer(players, 'home_9', 30, 8, -0.25, { celebrate: 1, runPhase: 1.8, stamina: 0.68 });
+    // Scorer knee-slides with arms wide; 2 teammates sprint toward him celebrating; opponents heads down
+    placePlayer(players, 'home_1', -46.5, 1, 0, { celebrate: 1, runPhase: 1.3 });
+    placePlayer(players, 'home_4', -14, -17, 0.2, { celebrate: 1, runPhase: 2.2 });
+    placePlayer(players, 'home_6', 6, 24.5, -0.38, { celebrate: 1, vx: 18, vy: -7, runPhase: 3.1 });
+    placePlayer(players, 'home_7', 19, -5.5, 0.92, { celebrate: 1, vx: 14, vy: 18, runPhase: 0.7 });
+    placePlayer(players, 'home_9', 30, 14.5, -0.22, { celebrate: 2, runPhase: 1.8, stamina: 0.68 });
 
-    placePlayer(players, 'away_1', 46.8, 5.2, Math.PI, { diveTimer: 0.3, diveDir: -1 });
-    placePlayer(players, 'away_3', 35, -8, 0.1, { vx: 0 });
-    placePlayer(players, 'away_5', 22, 17, -0.3, { vx: 0 });
-    placePlayer(players, 'away_8', -4, -3, 0.1, { vx: 0 });
-    placePlayer(players, 'away_11', -20, 12, 0, { vx: 0 });
+    placePlayer(players, 'away_1', 46.8, 5.2, Math.PI, { diveTimer: 0.32, diveDir: -1 });
+    placePlayer(players, 'away_3', 35, -14, 0.1, { dejected: 1 });
+    placePlayer(players, 'away_5', 21, 24, -0.3, { dejected: 1 });
+    placePlayer(players, 'away_8', -6, -6, 0.1, { dejected: 1 });
+    placePlayer(players, 'away_11', -26, 21.5, 0, { dejected: 1 });
 
     ball.ownerId = null;
     ball.inGoalSide = 1;
-    ball.x = 57.6;
-    ball.y = -3.4;
-    ball.z = 2.6;
+    ball.x = 58.2;
+    ball.y = -2.2;
+    ball.z = 2.8;
     ball.netBulgeRight = 1.0;
     ball.trailColor = '#ffd54f';
-    ball.trail = buildTrail(41.5, 2.2, 3.6, 57.6, -3.4, 2.6, 13, 0.7);
+    ball.trail = buildTrail(41.0, 2.8, 4.2, 58.2, -2.2, 2.8, 13, 0.8);
 
     const scorer = players.find((p) => p.id === 'home_9');
     triggerGoalCelebration(celebration, 'home', scorer, cam, 1, rng);
     updateGoalCelebration(celebration, 0.32);
+    celebration.flashIntensity = 1.0;
     return;
   }
 
@@ -133,29 +157,48 @@ export function applyShotScene(world, cam, shotName, rng) {
     clock.realElapsed = matchTimeToReal(78, 40);
     world.controlledId = 'home_6';
     world.passTargetId = 'home_7';
-    world.aimAngle = -0.68;
+    world.aimAngle = -0.74;
     world.shotCharge = 0;
+    world.showOverheadStamina = true;
 
-    placePlayer(players, 'home_1', -48, 2, 0);
-    placePlayer(players, 'home_4', -24, -15, 0.2, { vx: 11, vy: 2, runPhase: 2.8 });
-    placePlayer(players, 'home_6', -11, 14.5, -0.68, { vx: 14, vy: -6, runPhase: 4.4, stamina: 0.68 });
-    placePlayer(players, 'home_7', 17.5, -10.5, 0.12, { vx: 21, vy: -3, runPhase: 1.5, stamina: 0.74 });
-    placePlayer(players, 'home_9', 27, 13, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
+    // Controlled passer sprinting in lower half with dust puffs & overhead stamina; two opponents pressing with red chevrons
+    placePlayer(players, 'home_1', -47.5, 1, 0);
+    placePlayer(players, 'home_4', -27, -17, 0.2, { vx: 11, vy: 2, runPhase: 2.8 });
+    placePlayer(players, 'home_6', -11.5, 22, -0.74, {
+      vx: 22, vy: -12, runPhase: 4.4, stamina: 0.64, sprinting: true,
+    });
+    placePlayer(players, 'home_7', 18.5, -10.5, 0.08, { vx: 21, vy: -2, runPhase: 1.5, stamina: 0.74 });
+    placePlayer(players, 'home_9', 29.5, 20.5, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
 
-    placePlayer(players, 'away_1', 48.5, -2.2, Math.PI);
-    placePlayer(players, 'away_3', 28, -4.5, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
-    placePlayer(players, 'away_5', 14, 15, 2.9, { vx: -13, vy: -2, runPhase: 5.0 });
-    placePlayer(players, 'away_8', -4.5, -3.5, 2.1, { vx: -14, vy: 8, runPhase: 1.1 });
-    placePlayer(players, 'away_11', -20, 6, 0.3, { vx: 10, vy: 3, runPhase: 3.9 });
+    placePlayer(players, 'away_1', 48.2, -2.2, Math.PI);
+    placePlayer(players, 'away_3', 31, -8, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_5', 11.5, 24, 2.9, { vx: -13, vy: -2, runPhase: 5.0 });
+    placePlayer(players, 'away_8', -4.5, 7.5, 2.1, { vx: -15, vy: 12, runPhase: 1.1, pressing: true });
+    placePlayer(players, 'away_11', -23.5, 18.5, 0.25, { vx: 15, vy: 5, runPhase: 3.9, pressing: true });
 
+    // Dashed pass lane from passer to receiver's forward run + mouse aim reticle
+    world.passLane = {
+      from: { x: -11.5, y: 22 },
+      to: { x: 21.8, y: -11.0 },
+    };
+    world.aimWorld = { x: 24.5, y: -11.5 };
+
+    // Sprint dust puffs trailing behind controlled player's boots
+    world.dustPuffs.push(
+      { x: -14.2, y: 23.6, vx: 0, vy: 0, r: 7.5, life: 0.32, maxLife: 0.36 },
+      { x: -16.8, y: 24.9, vx: 0, vy: 0, r: 9.5, life: 0.24, maxLife: 0.36 },
+      { x: -19.2, y: 26.0, vx: 0, vy: 0, r: 11.0, life: 0.16, maxLife: 0.36 },
+    );
+
+    // Ground pass travelling cleanly along the dashed lane with cyan trail
     ball.ownerId = null;
-    ball.x = 6.2;
-    ball.y = -0.5;
-    ball.z = 0.25;
-    ball.vx = 40;
-    ball.vy = -24;
+    ball.x = 5.2;
+    ball.y = 5.4;
+    ball.z = 0.2;
+    ball.vx = 42;
+    ball.vy = -34;
     ball.trailColor = '#5ef2ff';
-    ball.trail = buildTrail(-9.0, 12.6, 0.1, 6.2, -0.5, 0.25, 14, 0.2);
+    ball.trail = buildTrail(-9.2, 19.8, 0.1, 5.2, 5.4, 0.2, 14, 0.18);
     return;
   }
 
@@ -173,22 +216,22 @@ export function applyShotScene(world, cam, shotName, rng) {
     world.controlledId = 'home_9';
     world.shotCharge = 0;
 
-    // Position all players outside the upper-middle FT card so every player & both goals stay clear
+    // Winners (Harbor Kites) arms up; losers (Ember Foxes) heads down; all clear of upper-middle stats panel
     placePlayer(players, 'home_1', -47, 2, 0, { celebrate: 1, runPhase: 1.0 });
-    placePlayer(players, 'home_4', -32, -8, 0.1, { celebrate: 1, runPhase: 2.0 });
-    placePlayer(players, 'home_6', -22, 18, -0.1, { celebrate: 1, runPhase: 3.0 });
-    placePlayer(players, 'home_7', -10, 12, 0.1, { celebrate: 1, runPhase: 4.0 });
-    placePlayer(players, 'home_9', 6, 17, -0.2, { celebrate: 1, runPhase: 1.6, stamina: 0.72 });
+    placePlayer(players, 'home_4', -34, -7, 0.1, { celebrate: 1, runPhase: 2.0 });
+    placePlayer(players, 'home_6', -15, 25, -0.1, { celebrate: 1, runPhase: 3.0 });
+    placePlayer(players, 'home_7', -8, 8.5, 0.1, { celebrate: 1, runPhase: 4.0 });
+    placePlayer(players, 'home_9', 9, 23.5, -0.2, { celebrate: 1, runPhase: 1.6, stamina: 0.72 });
 
-    placePlayer(players, 'away_1', 47, 2, Math.PI);
-    placePlayer(players, 'away_3', 33, -7, Math.PI);
-    placePlayer(players, 'away_5', 28, 16, Math.PI);
-    placePlayer(players, 'away_8', 18, 9, Math.PI);
-    placePlayer(players, 'away_11', -34, 15, 0);
+    placePlayer(players, 'away_1', 47, 2, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_3', 34, -7, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_5', 28, 21.5, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_8', 17, 7.5, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_11', -32, 20.5, 0, { dejected: 1 });
 
     ball.ownerId = null;
     ball.x = 0;
-    ball.y = 4.5;
+    ball.y = 4.0;
     ball.z = 0;
     ball.trail.length = 0;
   }
