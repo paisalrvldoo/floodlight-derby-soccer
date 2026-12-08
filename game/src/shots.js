@@ -1,79 +1,195 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// Seeded PRNG and deterministic ?shot=cover|goal|attack|fulltime&seed=N scenes from live game state.
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+import { MATCH } from './constants.js';
+import { triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
-  }
-  return Infinity;
+export function createRng(seed = 1) {
+  let s = (Number(seed) || 1) >>> 0;
+  if (s === 0) s = 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
-  }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
+export function parseShotParams() {
+  const params = new URLSearchParams(window.location.search);
+  const shot = params.get('shot');
+  const seed = Number(params.get('seed') ?? '1') || 1;
+  return { shot, seed };
 }
 
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
+function matchTimeToReal(mins, secs) {
+  return ((mins * 60 + secs) / (90 * 60)) * MATCH.realDurationSec;
+}
+
+function placePlayer(players, id, x, y, facing, extra = {}) {
+  const p = players.find((pl) => pl.id === id);
+  if (!p) return;
+  p.x = x;
+  p.y = y;
+  p.facing = facing;
+  p.vx = extra.vx ?? 0;
+  p.vy = extra.vy ?? 0;
+  p.runPhase = extra.runPhase ?? p.number;
+  p.stamina = extra.stamina ?? 0.82;
+  p.diveTimer = extra.diveTimer ?? 0;
+  p.diveDir = extra.diveDir ?? 0;
+  p.celebrate = extra.celebrate ?? 0;
+}
+
+function buildTrail(x0, y0, z0, x1, y1, z1, steps = 13, arcZ = 0) {
+  const trail = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = x0 + (x1 - x0) * t;
+    const y = y0 + (y1 - y0) * t;
+    const z = z0 + (z1 - z0) * t + Math.sin(t * Math.PI) * arcZ;
+    trail.push({ x, y, z });
   }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
+  return trail;
+}
+
+export function applyShotScene(world, cam, shotName, rng) {
+  const { players, ball, clock, stats, celebration } = world;
+  world.shotMode = true;
+  world.time = 4.2;
+
+  if (shotName === 'cover') {
+    clock.phase = 'playing';
+    clock.half = 2;
+    clock.score = { home: 1, away: 1 };
+    clock.realElapsed = matchTimeToReal(63, 12);
+    world.controlledId = 'home_9';
+    world.aimAngle = -0.22;
+    world.shotCharge = 0.84;
+
+    placePlayer(players, 'home_1', -47.5, 1, 0, { vx: 1 });
+    placePlayer(players, 'home_4', -16, -14, 0.15, { vx: 12, vy: 2, runPhase: 1.2 });
+    placePlayer(players, 'home_6', -5, 16, -0.1, { vx: 14, vy: -3, runPhase: 2.5 });
+    placePlayer(players, 'home_7', 16, -15, 0.35, { vx: 17, vy: 5, runPhase: 4.1 });
+    placePlayer(players, 'home_9', 23.5, 7.5, -0.24, { vx: 15, vy: -4, runPhase: 5.2, stamina: 0.76 });
+
+    placePlayer(players, 'away_1', 48.2, 2.2, Math.PI, { diveTimer: 0.38, diveDir: -1 });
+    placePlayer(players, 'away_3', 31, -9, 2.6, { vx: -10, vy: 6, runPhase: 2.1 });
+    placePlayer(players, 'away_5', 18, 13.5, -0.6, { vx: 13, vy: -8, runPhase: 0.9 });
+    placePlayer(players, 'away_8', -1, -5, 0.1, { vx: 12, vy: 2, runPhase: 3.4 });
+    placePlayer(players, 'away_11', -21, 11, 0.05, { vx: 9, vy: -2, runPhase: 4.8 });
+
+    ball.ownerId = null;
+    ball.x = 36.2;
+    ball.y = 1.4;
+    ball.z = 4.4;
+    ball.vx = 54;
+    ball.vy = -12;
+    ball.vz = 3.5;
+    ball.trailColor = '#ffcf48';
+    ball.trail = buildTrail(25.2, 6.6, 0.3, 36.2, 1.4, 4.4, 14, 0.9);
+    return;
   }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+
+  if (shotName === 'goal') {
+    clock.phase = 'goal';
+    clock.half = 2;
+    clock.score = { home: 2, away: 1 };
+    clock.realElapsed = matchTimeToReal(64, 5);
+    world.controlledId = 'home_9';
+    world.aimAngle = 0;
+    world.shotCharge = 0;
+
+    placePlayer(players, 'home_1', -46, 0, 0, { celebrate: 1, runPhase: 1.3 });
+    placePlayer(players, 'home_4', -11, -13, 0.2, { celebrate: 1, runPhase: 2.2 });
+    placePlayer(players, 'home_6', 4, 15, -0.15, { celebrate: 1, runPhase: 3.1 });
+    placePlayer(players, 'home_7', 24, -12, 0.5, { celebrate: 1, runPhase: 0.7 });
+    placePlayer(players, 'home_9', 30, 8, -0.25, { celebrate: 1, runPhase: 1.8, stamina: 0.68 });
+
+    placePlayer(players, 'away_1', 49.5, 4.2, Math.PI, { diveTimer: 0.3, diveDir: 1 });
+    placePlayer(players, 'away_3', 35, -7, 0.1, { vx: 0 });
+    placePlayer(players, 'away_5', 22, 17, -0.3, { vx: 0 });
+    placePlayer(players, 'away_8', -4, -3, 0.1, { vx: 0 });
+    placePlayer(players, 'away_11', -20, 12, 0, { vx: 0 });
+
+    ball.ownerId = null;
+    ball.inGoalSide = 1;
+    ball.x = 56.5;
+    ball.y = -2.0;
+    ball.z = 1.7;
+    ball.netBulgeRight = 1.0;
+    ball.trailColor = '#ffd54f';
+    ball.trail = buildTrail(44.5, 1.8, 3.2, 56.5, -2.0, 1.7, 12, 0.5);
+
+    const scorer = players.find((p) => p.id === 'home_9');
+    triggerGoalCelebration(celebration, 'home', scorer, cam, 1, rng);
+    updateGoalCelebration(celebration, 0.32);
+    return;
+  }
+
+  if (shotName === 'attack') {
+    clock.phase = 'playing';
+    clock.half = 2;
+    clock.score = { home: 2, away: 1 };
+    clock.realElapsed = matchTimeToReal(78, 40);
+    world.controlledId = 'home_7';
+    world.passTargetId = 'home_7';
+    world.aimAngle = -0.35;
+    world.shotCharge = 0;
+
+    placePlayer(players, 'home_1', -48, 2, 0);
+    placePlayer(players, 'home_4', -24, -15, 0.2, { vx: 11, vy: 2, runPhase: 2.8 });
+    placePlayer(players, 'home_6', -10, 15, -0.68, { vx: 14, vy: -6, runPhase: 4.4 });
+    placePlayer(players, 'home_7', 17.5, -10.5, 0.12, { vx: 21, vy: -3, runPhase: 1.5, stamina: 0.64 });
+    placePlayer(players, 'home_9', 26, 13, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
+
+    placePlayer(players, 'away_1', 48.5, -2.2, Math.PI);
+    placePlayer(players, 'away_3', 28, -5, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_5', 14, 15, 2.9, { vx: -13, vy: -2, runPhase: 5.0 });
+    placePlayer(players, 'away_8', -2, 8.5, 2.4, { vx: -15, vy: 7, runPhase: 1.1 });
+    placePlayer(players, 'away_11', -18, -6, 0.3, { vx: 10, vy: 3, runPhase: 3.9 });
+
+    ball.ownerId = null;
+    ball.x = 6.2;
+    ball.y = -0.5;
+    ball.z = 0.25;
+    ball.vx = 40;
+    ball.vy = -24;
+    ball.trailColor = '#5ef2ff';
+    ball.trail = buildTrail(-8.2, 13.0, 0.1, 6.2, -0.5, 0.25, 14, 0.2);
+    return;
+  }
+
+  if (shotName === 'fulltime') {
+    clock.phase = 'fulltime';
+    clock.half = 2;
+    clock.score = { home: 2, away: 1 };
+    clock.realElapsed = MATCH.realDurationSec;
+    stats.homeShots = 9;
+    stats.awayShots = 5;
+    stats.homePasses = 26;
+    stats.awayPasses = 18;
+    stats.homePossSec = 57;
+    stats.awayPossSec = 43;
+    world.controlledId = 'home_9';
+    world.shotCharge = 0;
+
+    // Position all players outside the upper-middle FT card so every player & both goals stay clear
+    placePlayer(players, 'home_1', -47, 2, 0, { celebrate: 1, runPhase: 1.0 });
+    placePlayer(players, 'home_4', -32, -8, 0.1, { celebrate: 1, runPhase: 2.0 });
+    placePlayer(players, 'home_6', -22, 18, -0.1, { celebrate: 1, runPhase: 3.0 });
+    placePlayer(players, 'home_7', -10, 12, 0.1, { celebrate: 1, runPhase: 4.0 });
+    placePlayer(players, 'home_9', 6, 17, -0.2, { celebrate: 1, runPhase: 1.6, stamina: 0.72 });
+
+    placePlayer(players, 'away_1', 47, 2, Math.PI);
+    placePlayer(players, 'away_3', 33, -7, Math.PI);
+    placePlayer(players, 'away_5', 28, 16, Math.PI);
+    placePlayer(players, 'away_8', 18, 9, Math.PI);
+    placePlayer(players, 'away_11', -34, 15, 0);
+
+    ball.ownerId = null;
+    ball.x = 0;
+    ball.y = 4.5;
+    ball.z = 0;
+    ball.trail.length = 0;
+  }
 }
