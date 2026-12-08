@@ -83,7 +83,7 @@ export function resetPlayersForKickoff(players, kickoffTeam = 'home') {
 
 export function drawPlayer(ctx, cam, p, opts = {}) {
   const pos = worldToScreen(cam, p.x, p.y, 0);
-  const s = Math.pow(pos.scale, 1.45) * (cam.height / 800) * 1.18;
+  const s = Math.pow(pos.scale, 1.56) * (cam.height / 800) * 1.42;
   const team = TEAMS[p.team];
   const isGk = p.role === 'gk';
   const speed = Math.hypot(p.vx, p.vy);
@@ -92,22 +92,22 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   const isKicking = p.kickTimer > 0 && !isSliding && p.diveTimer <= 0;
   const isDejected = p.dejected > 0 && p.celebrate <= 0;
   const bob = p.celebrate === 1
-    ? Math.abs(Math.sin(p.runPhase * 2.2)) * 10 * s
+    ? Math.abs(Math.sin(p.runPhase * 2.2)) * 9.5 * s
     : isSliding
       ? -7 * s
       : isDejected
         ? -2.5 * s
-        : Math.abs(stride) * 3.4 * s;
+        : Math.abs(stride) * 3.2 * s;
   const faceDir = Math.cos(p.facing) >= 0 ? 1 : -1;
 
   ctx.save();
   ctx.translate(pos.x, pos.y);
 
-  // Soft ground shadow (wider during knee-slide celebration)
-  ctx.fillStyle = 'rgba(2, 12, 8, 0.44)';
-  ctx.beginPath();
-  ctx.ellipse(0, 2 * s, (isSliding ? 22 : 16.5) * s, 6.4 * s, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Soft elliptical shadow offset away from the far stadium floodlights + grounded contact shadow
+  const shDx = (p.x / 54) * 5.2 * s + 3.0 * s;
+  const shDy = 5.4 * s;
+  drawSoftEllipticalShadow(ctx, shDx, shDy, (isSliding ? 25 : 19.5) * s, 8.2 * s, 0.42);
+  drawSoftEllipticalShadow(ctx, 0, 1.8 * s, (isSliding ? 18 : 13.5) * s, 5.2 * s, 0.48);
 
   // Turf spray behind knee-sliding scorer
   if (isSliding) {
@@ -179,89 +179,108 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
     drawLeg(ctx, 5.5 * s, -17 * s - bob, 5.5 * s + legSwing, 0, s, p.skin, socks);
   }
 
-  // Shorts
+  // Shorts with subtle depth shading
   ctx.fillStyle = shorts;
-  ctx.strokeStyle = '#09111b';
-  ctx.lineWidth = 1.6 * s;
+  ctx.strokeStyle = '#070f19';
+  ctx.lineWidth = 1.7 * s;
   ctx.beginPath();
-  ctx.roundRect(-11.5 * s, -28 * s - bob, 23 * s, 13 * s, 4 * s);
+  ctx.roundRect(-11.8 * s, -28 * s - bob, 23.6 * s, 13 * s, 4 * s);
+  ctx.fill();
+  const shortShade = ctx.createLinearGradient(0, -28 * s - bob, 0, -15 * s - bob);
+  shortShade.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+  shortShade.addColorStop(1, 'rgba(0, 8, 20, 0.24)');
+  ctx.fillStyle = shortShade;
   ctx.fill();
   ctx.stroke();
 
-  // Jersey torso
+  // Jersey torso with kit pattern, cylindrical shading, and floodlight rim highlight
   const torsoY = (-50 + (isDejected ? 3 : 0)) * s - bob;
   ctx.fillStyle = jersey;
   ctx.beginPath();
-  ctx.roundRect(-13.5 * s, torsoY, 27 * s, 25 * s, 7 * s);
+  ctx.roundRect(-14 * s, torsoY, 28 * s, 25.5 * s, 7.2 * s);
   ctx.fill();
 
-  // Distinctive kit pattern (white shoulder stripe for Kites, charcoal sash for Foxes)
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(-13.5 * s, torsoY, 27 * s, 25 * s, 7 * s);
+  ctx.roundRect(-14 * s, torsoY, 28 * s, 25.5 * s, 7.2 * s);
   ctx.clip();
   ctx.fillStyle = stripe;
   if (p.team === 'home') {
-    ctx.fillRect(-14 * s, torsoY, 28 * s, 6.5 * s);
+    ctx.fillRect(-14.5 * s, torsoY, 29 * s, 6.2 * s);
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(-14 * s, torsoY + 6.5 * s, 8 * s, 20 * s);
+    ctx.fillRect(-14.5 * s, torsoY + 6.2 * s, 8 * s, 20 * s);
   } else {
     ctx.beginPath();
-    ctx.moveTo(-14 * s, torsoY + 18 * s);
-    ctx.lineTo(14 * s, torsoY + 2 * s);
-    ctx.lineTo(14 * s, torsoY + 10 * s);
-    ctx.lineTo(-14 * s, torsoY + 26 * s);
+    ctx.moveTo(-14.5 * s, torsoY + 18.5 * s);
+    ctx.lineTo(14.5 * s, torsoY + 2 * s);
+    ctx.lineTo(14.5 * s, torsoY + 10 * s);
+    ctx.lineTo(-14.5 * s, torsoY + 26.5 * s);
     ctx.closePath();
     ctx.fill();
   }
+  // Cylindrical 3D torso lighting (top floodlight sheen -> bottom shadow)
+  const torsoLit = ctx.createLinearGradient(0, torsoY, 0, torsoY + 25.5 * s);
+  torsoLit.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+  torsoLit.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+  torsoLit.addColorStop(1, 'rgba(4, 10, 22, 0.28)');
+  ctx.fillStyle = torsoLit;
+  ctx.fillRect(-15 * s, torsoY, 30 * s, 26 * s);
   ctx.restore();
 
-  ctx.strokeStyle = '#0a121d';
-  ctx.lineWidth = 1.8 * s;
+  // Crisp dark silhouette outline + subtle bright top-shoulder floodlight rim light
+  ctx.strokeStyle = '#07101c';
+  ctx.lineWidth = 2.0 * s;
   ctx.beginPath();
-  ctx.roundRect(-13.5 * s, torsoY, 27 * s, 25 * s, 7 * s);
+  ctx.roundRect(-14 * s, torsoY, 28 * s, 25.5 * s, 7.2 * s);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(225, 246, 255, 0.72)';
+  ctx.lineWidth = 1.45 * s;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-11.2 * s, torsoY + 1.2 * s);
+  ctx.quadraticCurveTo(0, torsoY - 0.8 * s, 11.2 * s, torsoY + 1.2 * s);
   ctx.stroke();
 
   // Arms (arms-wide slide, raised celebration V, mid-kick balance, dejected hands-on-hips, or running swing)
   if (isSliding) {
-    drawArm(ctx, -13.5 * s, torsoY + 6 * s, -27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
-    drawArm(ctx, 13.5 * s, torsoY + 6 * s, 27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, -13.8 * s, torsoY + 6 * s, -27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.8 * s, torsoY + 6 * s, 27 * s, torsoY - 3 * s, s, jersey, p.skin, isGk);
   } else if (p.celebrate > 0) {
-    drawArm(ctx, -13.5 * s, torsoY + 5 * s, -22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
-    drawArm(ctx, 13.5 * s, torsoY + 5 * s, 22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, -13.8 * s, torsoY + 5 * s, -22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.8 * s, torsoY + 5 * s, 22 * s, torsoY - 16 * s, s, jersey, p.skin, isGk);
   } else if (isKicking) {
-    drawArm(ctx, -faceDir * 13.5 * s, torsoY + 5 * s, -faceDir * 24 * s, torsoY - 5 * s, s, jersey, p.skin, isGk);
-    drawArm(ctx, faceDir * 13.5 * s, torsoY + 5 * s, faceDir * 21 * s, torsoY + 14 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, -faceDir * 13.8 * s, torsoY + 5 * s, -faceDir * 24 * s, torsoY - 5 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, faceDir * 13.8 * s, torsoY + 5 * s, faceDir * 21 * s, torsoY + 14 * s, s, jersey, p.skin, isGk);
   } else if (isDejected) {
-    // Hands dropped on hips / slumped shoulders
-    drawArm(ctx, -13.5 * s, torsoY + 7 * s, -15 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
-    drawArm(ctx, 13.5 * s, torsoY + 7 * s, 15 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, -13.8 * s, torsoY + 7 * s, -15.5 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 13.8 * s, torsoY + 7 * s, 15.5 * s, torsoY + 24 * s, s, jersey, p.skin, isGk);
   } else {
-    drawArm(ctx, -14 * s, torsoY + 5 * s, -20 * s, torsoY + 16 * s + stride * 5.2 * s, s, jersey, p.skin, isGk);
-    drawArm(ctx, 14 * s, torsoY + 5 * s, 20 * s, torsoY + 16 * s - stride * 5.2 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, -14.2 * s, torsoY + 5 * s, -20.2 * s, torsoY + 16 * s + stride * 5.2 * s, s, jersey, p.skin, isGk);
+    drawArm(ctx, 14.2 * s, torsoY + 5 * s, 20.2 * s, torsoY + 16 * s - stride * 5.2 * s, s, jersey, p.skin, isGk);
   }
 
-  // Bold readable shirt number
+  // Bigger, ultra-readable shirt number
   ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = 'rgba(5, 10, 18, 0.85)';
-  ctx.lineWidth = 3 * s;
-  ctx.font = `900 ${Math.round(13.5 * s)}px system-ui, sans-serif`;
+  ctx.strokeStyle = 'rgba(4, 9, 18, 0.92)';
+  ctx.lineWidth = 3.5 * s;
+  ctx.lineJoin = 'round';
+  ctx.font = `900 ${Math.round(15.6 * s)}px system-ui, -apple-system, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.strokeText(String(p.number), 0, torsoY + 14.5 * s);
-  ctx.fillText(String(p.number), 0, torsoY + 14.5 * s);
+  ctx.strokeText(String(p.number), 0, torsoY + 14.8 * s);
+  ctx.fillText(String(p.number), 0, torsoY + 14.8 * s);
 
-  // Head & hair (lowered & tilted forward when dejected)
-  const headY = (-60 + (isDejected ? 7.5 : 0)) * s - bob;
+  // Head, hair & top floodlight rim highlight
+  const headY = (-60.5 + (isDejected ? 7.5 : 0)) * s - bob;
   ctx.fillStyle = p.skin;
-  ctx.strokeStyle = '#0b111c';
-  ctx.lineWidth = 1.6 * s;
+  ctx.strokeStyle = '#09101b';
+  ctx.lineWidth = 1.8 * s;
   ctx.beginPath();
   ctx.arc(0, headY, 9.2 * s, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Hair cap (tilted further forward when head is down)
   ctx.fillStyle = p.hair;
   ctx.beginPath();
   if (isDejected) {
@@ -272,6 +291,13 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
     ctx.quadraticCurveTo(0, headY - 4.5 * s, -8.8 * s, headY - 2 * s);
   }
   ctx.fill();
+
+  // Subtle floodlight rim arc along crown of head
+  ctx.strokeStyle = 'rgba(230, 246, 255, 0.52)';
+  ctx.lineWidth = 1.3 * s;
+  ctx.beginPath();
+  ctx.arc(0, headY, 8.9 * s, Math.PI * 1.18, Math.PI * 1.82);
+  ctx.stroke();
 
   // Directional eyes (looking down at grass when dejected)
   const lookX = Math.cos(p.facing) * 4.2 * s;
@@ -295,17 +321,39 @@ export function drawPlayer(ctx, cam, p, opts = {}) {
   ctx.restore();
 }
 
+function drawSoftEllipticalShadow(ctx, cx, cy, rx, ry, alpha) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / Math.max(0.1, rx));
+  const g = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx);
+  g.addColorStop(0, `rgba(1, 12, 6, ${alpha})`);
+  g.addColorStop(0.62, `rgba(2, 14, 8, ${(alpha * 0.55).toFixed(3)})`);
+  g.addColorStop(1, 'rgba(2, 14, 8, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawLeg(ctx, x0, y0, x1, y1, s, skin, socks) {
-  ctx.strokeStyle = skin;
-  ctx.lineWidth = 5.4 * s;
   ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(7, 15, 25, 0.72)';
+  ctx.lineWidth = 7.2 * s;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1 - 1.5 * s);
+  ctx.stroke();
+
+  ctx.strokeStyle = skin;
+  ctx.lineWidth = 5.2 * s;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.lineTo((x0 + x1) * 0.5, (y0 + y1) * 0.5);
   ctx.stroke();
 
   ctx.strokeStyle = socks;
-  ctx.lineWidth = 5.2 * s;
+  ctx.lineWidth = 5.0 * s;
   ctx.beginPath();
   ctx.moveTo((x0 + x1) * 0.5, (y0 + y1) * 0.5);
   ctx.lineTo(x1, y1 - 2 * s);
@@ -313,21 +361,28 @@ function drawLeg(ctx, x0, y0, x1, y1, s, skin, socks) {
 
   ctx.fillStyle = '#12151c';
   ctx.beginPath();
-  ctx.ellipse(x1 + 1.5 * s, y1, 5.2 * s, 2.7 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x1 + 1.5 * s, y1, 5.4 * s, 2.8 * s, 0, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawArm(ctx, x0, y0, x1, y1, s, sleeve, skin, isGk) {
-  ctx.strokeStyle = sleeve;
-  ctx.lineWidth = 5.5 * s;
   ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(7, 15, 25, 0.72)';
+  ctx.lineWidth = 7.4 * s;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+
+  ctx.strokeStyle = sleeve;
+  ctx.lineWidth = 5.4 * s;
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.lineTo((x0 + x1) * 0.52, (y0 + y1) * 0.52);
   ctx.stroke();
 
   ctx.strokeStyle = skin;
-  ctx.lineWidth = 4.6 * s;
+  ctx.lineWidth = 4.4 * s;
   ctx.beginPath();
   ctx.moveTo((x0 + x1) * 0.52, (y0 + y1) * 0.52);
   ctx.lineTo(x1, y1);
@@ -335,9 +390,12 @@ function drawArm(ctx, x0, y0, x1, y1, s, sleeve, skin, isGk) {
 
   if (isGk) {
     ctx.fillStyle = '#f8fcff';
+    ctx.strokeStyle = '#09111d';
+    ctx.lineWidth = 1.2 * s;
     ctx.beginPath();
-    ctx.arc(x1, y1, 3.6 * s, 0, Math.PI * 2);
+    ctx.arc(x1, y1, 3.8 * s, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 }
 
