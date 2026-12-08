@@ -75,18 +75,20 @@ export function resetPlayersForKickoff(players, kickoffTeam = 'home') {
   }
 }
 
-export function createPlayerMeshes(scene, players) {
+export function createPlayerMeshes(scene, players, renderer) {
   const group = new THREE.Group();
   const rigMap = new Map();
+  const maxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
 
-  const shadowGeo = new THREE.CircleGeometry(1.75, 18);
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x041209, transparent: true, opacity: 0.45, depthWrite: false });
-  const ringGeo = new THREE.RingGeometry(1.85, 2.32, 24);
-  const arrowGeo = new THREE.ConeGeometry(0.65, 1.45, 3);
+  const shadowGeo = new THREE.CircleGeometry(1.72, 22);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x031108, transparent: true, opacity: 0.56, depthWrite: false });
+  const teamRingGeo = new THREE.RingGeometry(1.52, 2.08, 28);
+  const ctrlRingGeo = new THREE.RingGeometry(2.18, 2.66, 28);
+  const arrowGeo = new THREE.ConeGeometry(0.66, 1.5, 3);
   arrowGeo.rotateX(Math.PI / 2);
 
   for (const p of players) {
-    const rig = buildSinglePlayer(p, shadowGeo, shadowMat, ringGeo, arrowGeo);
+    const rig = buildSinglePlayer(p, shadowGeo, shadowMat, teamRingGeo, ctrlRingGeo, arrowGeo, maxAniso);
     group.add(rig.root);
     rigMap.set(p.id, rig);
   }
@@ -95,6 +97,7 @@ export function createPlayerMeshes(scene, players) {
 }
 
 export function syncPlayerMeshes(playerRig, players, world) {
+  const cel = world.celebration;
   for (const p of players) {
     const rig = playerRig.rigMap.get(p.id);
     if (!rig) continue;
@@ -103,23 +106,23 @@ export function syncPlayerMeshes(playerRig, players, world) {
     const speed = Math.hypot(p.vx, p.vy);
     const stride = speed > 1.2 ? Math.sin(p.runPhase) : 0;
 
-    // Ground selection & pass-target rings
+    // Ground selection & pass-target outer rings (permanent teamRing stays visible on every player)
     const isCtrl = p.id === world.controlledId && world.clock.phase !== 'title';
     const isTarget = p.id === world.passTargetId && !isCtrl && world.clock.phase === 'playing';
     rig.ring.visible = isCtrl || isTarget;
     rig.aimArrow.visible = isCtrl && world.clock.phase === 'playing';
 
     if (isCtrl) {
-      const col = p.tackleTimer > 0 ? 0xffea61 : world.shotCharge > 0.04 ? 0xffcf33 : 0x5ef2ff;
+      const col = p.tackleTimer > 0 ? 0xffea61 : world.shotCharge > 0.04 ? 0xffd53b : 0xffffff;
       rig.ring.material.color.setHex(col);
-      rig.ring.material.opacity = 0.92;
+      rig.ring.material.opacity = 0.96;
       const aim = world.aimAngle ?? p.facing;
-      rig.aimArrow.position.set(Math.cos(aim) * 3.1, 0.12, Math.sin(aim) * 3.1);
+      rig.aimArrow.position.set(Math.cos(aim) * 3.15, 0.12, Math.sin(aim) * 3.15);
       rig.aimArrow.rotation.y = Math.PI / 2 - aim;
-      rig.aimArrow.material.color.setHex(world.shotCharge > 0.04 ? 0xffcf33 : 0x7cf6ff);
+      rig.aimArrow.material.color.setHex(world.shotCharge > 0.04 ? 0xffd53b : 0x8af6ff);
     } else if (isTarget) {
-      rig.ring.material.color.setHex(0x7ce0ff);
-      rig.ring.material.opacity = 0.55;
+      rig.ring.material.color.setHex(0x8af6ff);
+      rig.ring.material.opacity = 0.65;
     }
 
     // Body orientation, jump bob, and goalkeeper dive tilt
@@ -127,92 +130,147 @@ export function syncPlayerMeshes(playerRig, players, world) {
     if (p.diveTimer > 0) {
       const dir = p.diveDir || 1;
       const sideSign = p.team === 'home' ? 1 : -1;
-      rig.body.position.y = 1.9;
-      rig.body.rotation.z = sideSign * dir * 1.32;
-      rig.armL.rotation.x = -2.85;
-      rig.armR.rotation.x = -2.85;
-      rig.legL.rotation.x = 0.42;
-      rig.legR.rotation.x = -0.32;
+      rig.body.position.y = 1.95;
+      rig.body.rotation.z = sideSign * dir * 1.34;
+      rig.armL.rotation.set(-2.85, 0, 0.15);
+      rig.armR.rotation.set(-2.85, 0, -0.15);
+      rig.legL.rotation.x = 0.44;
+      rig.legR.rotation.x = -0.34;
       continue;
     }
 
+    const isScorer = cel?.active && p.team === cel.teamId && p.number === cel.scorerNumber;
     const hop = p.celebrate > 0
-      ? Math.abs(Math.sin(p.runPhase * 2.1)) * 1.35
-      : Math.abs(stride) * 0.32;
+      ? Math.abs(Math.sin(p.runPhase * 2.1)) * (isScorer ? 0.75 : 1.3)
+      : Math.abs(stride) * 0.34;
     rig.body.position.y = hop;
-    rig.body.rotation.x = p.tackleTimer > 0 ? 0.38 : speed > 16 ? 0.1 : 0;
+    rig.body.rotation.x = p.tackleTimer > 0 ? 0.38 : isScorer ? 0.14 : speed > 16 ? 0.1 : 0;
 
     // Swinging limbs (running, kicking, or goal celebration)
     if (p.kickTimer > 0) {
       rig.legR.rotation.x = -0.95;
       rig.legL.rotation.x = 0.42;
-      rig.armL.rotation.x = -0.65;
-      rig.armR.rotation.x = 0.55;
+      rig.armL.rotation.set(-0.65, 0, 0.25);
+      rig.armR.rotation.set(0.55, 0, -0.25);
+    } else if (isScorer && p.celebrate > 0) {
+      // Iconic wide arms-out airplane celebration for the goal scorer
+      rig.armL.rotation.set(-0.25, 0, 1.38);
+      rig.armR.rotation.set(-0.25, 0, -1.38);
+      rig.legL.rotation.x = 0.58;
+      rig.legR.rotation.x = -0.52;
     } else if (p.celebrate > 0) {
-      rig.armL.rotation.x = -2.75;
-      rig.armR.rotation.x = -2.75;
-      rig.armL.rotation.z = 0.38;
-      rig.armR.rotation.z = -0.38;
-      rig.legL.rotation.x = stride * 0.35;
-      rig.legR.rotation.x = -stride * 0.35;
+      rig.armL.rotation.set(-2.72, 0, 0.44);
+      rig.armR.rotation.set(-2.72, 0, -0.44);
+      rig.legL.rotation.x = stride * 0.55;
+      rig.legR.rotation.x = -stride * 0.55;
     } else {
-      rig.armL.rotation.z = 0.1;
-      rig.armR.rotation.z = -0.1;
+      rig.armL.rotation.set(-stride * 0.62, 0, 0.12);
+      rig.armR.rotation.set(stride * 0.62, 0, -0.12);
       rig.legL.rotation.x = stride * 0.72;
       rig.legR.rotation.x = -stride * 0.72;
-      rig.armL.rotation.x = -stride * 0.62;
-      rig.armR.rotation.x = stride * 0.62;
     }
   }
 }
 
-function buildSinglePlayer(p, shadowGeo, shadowMat, ringGeo, arrowGeo) {
+function buildSinglePlayer(p, shadowGeo, shadowMat, teamRingGeo, ctrlRingGeo, arrowGeo, maxAniso) {
   const team = TEAMS[p.team];
   const isGk = p.role === 'gk';
-  const jerseyHex = isGk ? team.gkPrimary : team.primary;
+  const jerseyHex = isGk
+    ? (p.team === 'home' ? '#1de88a' : '#a45eff')
+    : (p.team === 'home' ? '#24baff' : '#ff6b22');
   const stripeHex = isGk ? team.gkSecondary : team.secondary;
-  const shortsHex = isGk ? '#151c27' : team.shorts;
-  const socksHex = isGk ? team.gkPrimary : team.socks;
+  const shortsHex = isGk ? '#121926' : team.shorts;
+  const socksHex = isGk ? jerseyHex : jerseyHex;
+  const emissiveHex = isGk
+    ? (p.team === 'home' ? 0x094d2c : 0x38156b)
+    : (p.team === 'home' ? 0x0a4470 : 0x6b2205);
+  const ringHex = isGk
+    ? (p.team === 'home' ? 0x22ff9a : 0xc084ff)
+    : (p.team === 'home' ? 0x30cfff : 0xff7828);
 
   const root = new THREE.Group();
-  root.scale.setScalar(1.14);
+  root.scale.set(1.56, 1.66, 1.56);
 
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.04;
   root.add(shadow);
 
+  // Permanent bright team ring under every player for instant thumbnail readability
+  const teamRing = new THREE.Mesh(
+    teamRingGeo,
+    new THREE.MeshBasicMaterial({ color: ringHex, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  teamRing.rotation.x = -Math.PI / 2;
+  teamRing.position.y = 0.06;
+  root.add(teamRing);
+
   const ring = new THREE.Mesh(
-    ringGeo,
-    new THREE.MeshBasicMaterial({ color: 0x5ef2ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+    ctrlRingGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }),
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.07;
+  ring.position.y = 0.08;
   ring.visible = false;
   root.add(ring);
 
-  const aimArrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x7cf6ff }));
+  const aimArrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0x8af6ff }));
   aimArrow.visible = false;
   root.add(aimArrow);
 
   const body = new THREE.Group();
   root.add(body);
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: p.skin, roughness: 0.72 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: p.hair, roughness: 0.85 });
-  const jerseyMat = new THREE.MeshStandardMaterial({ color: jerseyHex, roughness: 0.58 });
-  const shortsMat = new THREE.MeshStandardMaterial({ color: shortsHex, roughness: 0.65 });
-  const sockMat = new THREE.MeshStandardMaterial({ color: socksHex, roughness: 0.65 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x12161e, roughness: 0.45 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: 0xf6fbff, roughness: 0.4 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: p.skin, roughness: 0.65 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: p.hair, roughness: 0.82 });
+  const jerseyMat = new THREE.MeshStandardMaterial({
+    color: jerseyHex,
+    roughness: 0.42,
+    metalness: 0.06,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.42,
+  });
+  const shortsMat = new THREE.MeshStandardMaterial({
+    color: shortsHex,
+    roughness: 0.55,
+    emissive: p.team === 'home' && !isGk ? 0x22384c : 0x06080d,
+    emissiveIntensity: 0.22,
+  });
+  const sockMat = new THREE.MeshStandardMaterial({
+    color: socksHex,
+    roughness: 0.52,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.28,
+  });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x10151f, roughness: 0.38 });
+  const gloveMat = new THREE.MeshStandardMaterial({
+    color: p.team === 'home' ? 0xeafff5 : 0xfff5d6,
+    roughness: 0.35,
+    emissive: 0x334455,
+    emissiveIntensity: 0.3,
+  });
 
-  // Torso with numbered kit texture on both front and back
-  const shirtTex = createJerseyTexture(p.team, jerseyHex, stripeHex, p.number, isGk);
-  const faceMat = new THREE.MeshStandardMaterial({ map: shirtTex, roughness: 0.52 });
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(2.05, 2.1, 1.12), [
-    jerseyMat, jerseyMat, jerseyMat, jerseyMat, faceMat, faceMat,
+  // Torso with crisp 2x numbered kit textures on BOTH front and back
+  const frontTex = createJerseyTexture(p.team, jerseyHex, stripeHex, p.number, isGk, false, maxAniso);
+  const backTex = createJerseyTexture(p.team, jerseyHex, stripeHex, p.number, isGk, true, maxAniso);
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: frontTex,
+    roughness: 0.4,
+    metalness: 0.05,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.36,
+  });
+  const backMat = new THREE.MeshStandardMaterial({
+    map: backTex,
+    roughness: 0.4,
+    metalness: 0.05,
+    emissive: emissiveHex,
+    emissiveIntensity: 0.36,
+  });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(2.12, 2.16, 1.16), [
+    jerseyMat, jerseyMat, jerseyMat, jerseyMat, frontMat, backMat,
   ]);
-  torso.position.y = 3.72;
+  torso.position.y = 3.74;
   torso.castShadow = true;
   body.add(torso);
 
@@ -289,44 +347,60 @@ function buildLeg(shortsMat, skinMat, sockMat, bootMat) {
   return g;
 }
 
-function createJerseyTexture(teamId, primary, secondary, number, isGk) {
+function createJerseyTexture(teamId, primary, secondary, number, isGk, isBack, maxAniso) {
   const cv = document.createElement('canvas');
-  cv.width = 128;
-  cv.height = 128;
+  cv.width = 256;
+  cv.height = 256;
   const ctx = cv.getContext('2d');
 
   ctx.fillStyle = primary;
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(0, 0, 256, 256);
 
+  // Bold team collar & kit pattern
   ctx.fillStyle = secondary;
   if (isGk) {
-    ctx.fillRect(0, 0, 128, 22);
-    ctx.fillRect(0, 106, 128, 22);
-  } else if (teamId === 'home') {
-    ctx.fillRect(0, 0, 128, 26);
+    ctx.fillRect(0, 0, 256, 36);
+    ctx.fillRect(0, 224, 256, 32);
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(0, 26, 36, 102);
+    ctx.fillRect(0, 36, 256, 12);
+  } else if (teamId === 'home') {
+    ctx.fillRect(0, 0, 256, 38);
+    ctx.fillStyle = 'rgba(255,255,255,0.26)';
+    if (!isBack) {
+      ctx.fillRect(0, 38, 62, 218);
+      ctx.fillRect(194, 38, 62, 218);
+    } else {
+      ctx.fillRect(0, 228, 256, 28);
+    }
   } else {
+    ctx.fillRect(0, 0, 256, 32);
     ctx.beginPath();
-    ctx.moveTo(0, 96);
-    ctx.lineTo(128, 10);
-    ctx.lineTo(128, 42);
-    ctx.lineTo(0, 128);
+    ctx.moveTo(0, 200);
+    ctx.lineTo(256, 24);
+    ctx.lineTo(256, 78);
+    ctx.lineTo(0, 256);
     ctx.closePath();
     ctx.fill();
   }
 
-  // Bold readable jersey number
-  ctx.font = '900 66px system-ui, sans-serif';
+  // Big, ultra-crisp shirt number on both front & back for thumbnail readability
+  const numStr = String(number);
+  const fontSize = isBack
+    ? (numStr.length > 1 ? 142 : 168)
+    : (numStr.length > 1 ? 116 : 138);
+  ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = 'rgba(6, 12, 22, 0.9)';
-  ctx.strokeText(String(number), 64, 72);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = isBack ? 24 : 20;
+  ctx.strokeStyle = 'rgba(6, 12, 22, 0.94)';
+  const numY = isBack ? 142 : 148;
+  ctx.strokeText(numStr, 128, numY);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(String(number), 64, 72);
+  ctx.fillText(numStr, 128, numY);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
   return tex;
 }

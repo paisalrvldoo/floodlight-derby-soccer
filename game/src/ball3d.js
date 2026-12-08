@@ -2,30 +2,44 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 
-const BALL_VIS_R = 1.48;
+const BALL_VIS_R = 1.92;
 const MAX_TRAIL = 16;
 
-export function createBall3D(scene) {
+export function createBall3D(scene, renderer) {
   const group = new THREE.Group();
+  const maxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
 
-  const tex = createBallTexture();
+  const tex = createBallTexture(maxAniso);
   const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(BALL_VIS_R, 20, 16),
+    new THREE.SphereGeometry(BALL_VIS_R, 24, 18),
     new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.32,
-      metalness: 0.06,
-      emissive: 0x222936,
-      emissiveIntensity: 0.25,
+      roughness: 0.26,
+      metalness: 0.04,
+      emissive: 0x3a4352,
+      emissiveIntensity: 0.34,
     }),
   );
   sphere.castShadow = true;
   group.add(sphere);
 
-  // Separated ground shadow on grass so airborne shots read clearly
+  // Subtle bright rim-outline shell so the ball reads sharply against turf and white nets
+  const rimShell = new THREE.Mesh(
+    new THREE.SphereGeometry(BALL_VIS_R * 1.11, 20, 16),
+    new THREE.MeshBasicMaterial({
+      color: 0xfffbe0,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    }),
+  );
+  sphere.add(rimShell);
+
+  // Clear dark ground shadow on grass so airborne shots read clearly
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(BALL_VIS_R * 1.15, 16),
-    new THREE.MeshBasicMaterial({ color: 0x031108, transparent: true, opacity: 0.52, depthWrite: false }),
+    new THREE.CircleGeometry(BALL_VIS_R * 1.24, 22),
+    new THREE.MeshBasicMaterial({ color: 0x020d06, transparent: true, opacity: 0.64, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.05;
@@ -56,10 +70,10 @@ export function syncBall3D(ball3d, ball) {
   ball3d.sphere.rotation.set(ball.rot * 0.7, ball.rot * 0.45, -ball.rot * 0.9);
 
   // Scale & soften ground shadow with ball altitude
-  const shrink = Math.max(0.48, 1 - ball.z * 0.055);
+  const shrink = Math.max(0.52, 1 - ball.z * 0.048);
   ball3d.shadow.position.set(ball.x, 0.05, ball.y);
   ball3d.shadow.scale.set(shrink, shrink, 1);
-  ball3d.shadow.material.opacity = Math.max(0.2, 0.54 - ball.z * 0.035);
+  ball3d.shadow.material.opacity = Math.max(0.28, 0.66 - ball.z * 0.032);
 
   const len = Math.min(MAX_TRAIL, ball.trail.length);
   const color = new THREE.Color(ball.trailColor || '#7ce0ff');
@@ -80,46 +94,47 @@ export function syncBall3D(ball3d, ball) {
   }
 }
 
-function createBallTexture() {
+function createBallTexture(maxAniso) {
   const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 256;
+  cv.width = 1024;
+  cv.height = 512;
   const ctx = cv.getContext('2d');
 
   // Crisp pure white base leather
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
   // Subtle seam lines
-  ctx.strokeStyle = '#c4cfdc';
-  ctx.lineWidth = 3;
-  for (let y = 32; y < 256; y += 64) {
+  ctx.strokeStyle = '#becad9';
+  ctx.lineWidth = 5;
+  for (let y = 64; y < 512; y += 128) {
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
+    ctx.lineTo(1024, y);
     ctx.stroke();
   }
 
   // Classic dark pentagon panels distributed across the sphere
-  ctx.fillStyle = '#151b26';
+  ctx.fillStyle = '#111722';
   const rows = [
-    { y: 26, count: 5, offset: 0, r: 22 },
-    { y: 92, count: 5, offset: 51, r: 26 },
-    { y: 164, count: 5, offset: 0, r: 26 },
-    { y: 230, count: 5, offset: 51, r: 22 },
+    { y: 52, count: 5, offset: 0, r: 46 },
+    { y: 184, count: 5, offset: 102, r: 54 },
+    { y: 328, count: 5, offset: 0, r: 54 },
+    { y: 460, count: 5, offset: 102, r: 46 },
   ];
   for (const row of rows) {
-    const step = 512 / row.count;
+    const step = 1024 / row.count;
     for (let i = 0; i < row.count; i++) {
-      const cx = (i * step + row.offset) % 512;
+      const cx = (i * step + row.offset) % 1024;
       drawPentagon(ctx, cx, row.y, row.r);
-      if (cx < row.r) drawPentagon(ctx, cx + 512, row.y, row.r);
-      if (cx > 512 - row.r) drawPentagon(ctx, cx - 512, row.y, row.r);
+      if (cx < row.r) drawPentagon(ctx, cx + 1024, row.y, row.r);
+      if (cx > 1024 - row.r) drawPentagon(ctx, cx - 1024, row.y, row.r);
     }
   }
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
   return tex;
 }
 

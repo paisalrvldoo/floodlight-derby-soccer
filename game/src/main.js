@@ -63,8 +63,8 @@ const world = {
   shotCharge: 0,
 };
 
-const playerRig = createPlayerMeshes(scene, world.players);
-const ball3d = createBall3D(scene);
+const playerRig = createPlayerMeshes(scene, world.players, renderer);
+const ball3d = createBall3D(scene, renderer);
 
 function announce(msg) {
   if (statusEl) statusEl.textContent = msg;
