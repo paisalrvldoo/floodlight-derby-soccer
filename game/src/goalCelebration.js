@@ -49,6 +49,40 @@ export function triggerGoalCelebration(cel, teamId, scorer, cam, goalSide, rng) 
   }
 }
 
+export function triggerVictoryConfetti(cel, teamId, cam, rng) {
+  const team = TEAMS[teamId] || TEAMS.home;
+  cel.active = false;
+  cel.timer = 0;
+  cel.teamId = teamId;
+  cel.flashIntensity = 0;
+  cel.particles.length = 0;
+
+  const palette = [team.primary, team.accent, '#ffffff', '#ffd54f'];
+  // Festive drifting ribbons mostly on the stands and pitch flanks, leaving the center FT panel clean
+  for (let i = 0; i < 64; i++) {
+    const flank = rng() < 0.72;
+    const x = flank
+      ? (rng() < 0.5 ? cam.width * (0.04 + rng() * 0.28) : cam.width * (0.68 + rng() * 0.28))
+      : cam.width * (0.14 + rng() * 0.72);
+    const y = flank
+      ? cam.height * (0.10 + rng() * 0.42)
+      : cam.height * (0.50 + rng() * 0.34);
+    cel.particles.push({
+      x,
+      y,
+      vx: (rng() - 0.5) * 35,
+      vy: 18 + rng() * 38,
+      size: 5.5 + rng() * 5.5,
+      rot: rng() * Math.PI * 2,
+      vrot: (rng() - 0.5) * 7,
+      color: palette[Math.floor(rng() * palette.length)],
+      kind: rng() < 0.24 ? 'spark' : 'confetti',
+      life: 1.8 + rng() * 1.4,
+      maxLife: 3.2,
+    });
+  }
+}
+
 export function updateGoalCelebration(cel, dt) {
   if (!cel.active && cel.particles.length === 0) return;
 
@@ -101,41 +135,50 @@ export function drawGoalCelebration(ctx, width, height, cel) {
   // Broadcast GOAL! banner placed cleanly below top scoreboard without covering pitch goals
   if (cel.active) {
     const team = TEAMS[cel.teamId] || TEAMS.home;
-    const bw = Math.min(460, width * 0.42);
-    const bh = 88;
-    const bx = (width - bw) * 0.5;
+    const bw = Math.round(Math.min(464, width * 0.42));
+    const bh = 90;
+    const bx = Math.round((width - bw) * 0.5);
     const by = 78;
 
     ctx.shadowColor = team.primary;
-    ctx.shadowBlur = 28;
+    ctx.shadowBlur = 30;
     const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    grad.addColorStop(0, '#0a2548');
+    grad.addColorStop(0, '#082042');
     grad.addColorStop(0.5, team.primary);
-    grad.addColorStop(1, '#0a2548');
+    grad.addColorStop(1, '#082042');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.roundRect(bx, by, bw, bh, 14);
     ctx.fill();
     ctx.shadowBlur = 0;
 
+    // Subtle glass top bevel highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 2, by + 2, bw - 4, 38, [12, 12, 4, 4]);
+    ctx.fill();
+
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(bx + 0.5, by + 0.5, bw - 1, bh - 1, 14);
     ctx.stroke();
 
-    // Big GOAL! typography
+    // Big crisp GOAL! typography
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-    ctx.lineWidth = 5;
-    ctx.font = '900 48px system-ui, sans-serif';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.lineWidth = 5.5;
+    ctx.lineJoin = 'round';
+    ctx.font = '900 50px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.strokeText('GOAL!', width * 0.5, by + 35);
-    ctx.fillText('GOAL!', width * 0.5, by + 35);
+    ctx.strokeText('GOAL!', Math.round(width * 0.5), by + 36);
+    ctx.fillText('GOAL!', Math.round(width * 0.5), by + 36);
 
     // Scorer badge strip
-    ctx.fillStyle = '#ffd54f';
-    ctx.font = '800 15px system-ui, sans-serif';
-    ctx.fillText(`${team.name}  ·  #${cel.scorerNumber} ${cel.scorerName}`, width * 0.5, by + 70);
+    ctx.fillStyle = '#ffe066';
+    ctx.font = '800 15.5px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${team.name}  ·  #${cel.scorerNumber} ${cel.scorerName}`, Math.round(width * 0.5), by + 72);
   }
   ctx.restore();
 }

@@ -1,7 +1,7 @@
 // Seeded PRNG and deterministic ?shot=cover|goal|attack|fulltime&seed=N scenes from live game state.
 
 import { MATCH } from './constants.js';
-import { triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
+import { triggerGoalCelebration, triggerVictoryConfetti, updateGoalCelebration } from './goalCelebration.js';
 
 export function createRng(seed = 1) {
   let s = (Number(seed) || 1) >>> 0;
@@ -121,11 +121,11 @@ export function applyShotScene(world, cam, shotName, rng) {
     world.aimAngle = 0;
     world.shotCharge = 0;
 
-    // Scorer knee-slides with arms wide; 2 teammates sprint toward him celebrating; opponents heads down
+    // Scorer knee-slides with arms wide; teammates sprint toward him celebrating; opponents heads down
     placePlayer(players, 'home_1', -46.5, 1, 0, { celebrate: 1, runPhase: 1.3 });
-    placePlayer(players, 'home_4', -14, -17, 0.2, { celebrate: 1, runPhase: 2.2 });
-    placePlayer(players, 'home_6', 14, 22.5, -0.45, { celebrate: 1, vx: 20, vy: -9, runPhase: 1.55 });
-    placePlayer(players, 'home_7', 21, 0.5, 0.95, { celebrate: 1, vx: 14, vy: 18, runPhase: 1.45 });
+    placePlayer(players, 'home_4', -20, -13, 0.2, { celebrate: 1, runPhase: 2.2 });
+    placePlayer(players, 'home_6', 11.5, 22.5, -0.45, { celebrate: 1, vx: 20, vy: -9, runPhase: 1.55 });
+    placePlayer(players, 'home_7', 20, -3.5, 0.95, { celebrate: 1, vx: 14, vy: 18, runPhase: 1.45 });
     placePlayer(players, 'home_9', 29.5, 14.5, -0.22, { celebrate: 2, runPhase: 1.8, stamina: 0.68 });
 
     placePlayer(players, 'away_1', 46.8, 5.2, Math.PI, { diveTimer: 0.32, diveDir: -1 });
@@ -163,42 +163,42 @@ export function applyShotScene(world, cam, shotName, rng) {
 
     // Controlled passer sprinting in lower half with dust puffs & overhead stamina; two opponents pressing with red chevrons
     placePlayer(players, 'home_1', -47.5, 1, 0);
-    placePlayer(players, 'home_4', -27, -17, 0.2, { vx: 11, vy: 2, runPhase: 2.8 });
-    placePlayer(players, 'home_6', -11.5, 22, -0.74, {
+    placePlayer(players, 'home_4', -28, -16, 0.2, { vx: 11, vy: 2, runPhase: 2.8 });
+    placePlayer(players, 'home_6', -14.0, 22.0, -0.72, {
       vx: 22, vy: -12, runPhase: 4.4, stamina: 0.64, sprinting: true,
     });
     placePlayer(players, 'home_7', 16.5, -12.0, 0.08, { vx: 21, vy: -2, runPhase: 1.5, stamina: 0.74 });
     placePlayer(players, 'home_9', 29.5, 20.5, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
 
     placePlayer(players, 'away_1', 48.2, -2.2, Math.PI);
-    placePlayer(players, 'away_3', 32, -8, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_3', 32.5, -8, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
     placePlayer(players, 'away_5', 11.5, 24, 2.9, { vx: -13, vy: -2, runPhase: 5.0 });
-    placePlayer(players, 'away_8', -4.5, 7.5, 2.1, { vx: -15, vy: 12, runPhase: 1.1, pressing: true });
-    placePlayer(players, 'away_11', -23.5, 18.5, 0.25, { vx: 15, vy: 5, runPhase: 3.9, pressing: true });
+    placePlayer(players, 'away_8', -3.0, 4.5, 2.1, { vx: -15, vy: 12, runPhase: 1.1, pressing: true });
+    placePlayer(players, 'away_11', -27.0, 17.5, 0.25, { vx: 15, vy: 5, runPhase: 3.9, pressing: true });
 
     // Dashed pass lane from passer to receiver's forward run + mouse aim reticle
     world.passLane = {
-      from: { x: -11.5, y: 22 },
+      from: { x: -14.0, y: 22.0 },
       to: { x: 22.8, y: -11.5 },
     };
     world.aimWorld = { x: 25.0, y: -11.8 };
 
     // Sprint dust puffs trailing behind controlled player's boots
     world.dustPuffs.push(
-      { x: -14.2, y: 23.6, vx: 0, vy: 0, r: 7.5, life: 0.32, maxLife: 0.36 },
-      { x: -16.8, y: 24.9, vx: 0, vy: 0, r: 9.5, life: 0.24, maxLife: 0.36 },
-      { x: -19.2, y: 26.0, vx: 0, vy: 0, r: 11.0, life: 0.16, maxLife: 0.36 },
+      { x: -16.8, y: 23.6, vx: 0, vy: 0, r: 7.5, life: 0.32, maxLife: 0.36 },
+      { x: -19.4, y: 24.9, vx: 0, vy: 0, r: 9.5, life: 0.24, maxLife: 0.36 },
+      { x: -21.8, y: 26.0, vx: 0, vy: 0, r: 11.0, life: 0.16, maxLife: 0.36 },
     );
 
     // Ground pass travelling cleanly along the dashed lane with cyan trail
     ball.ownerId = null;
-    ball.x = 5.2;
-    ball.y = 5.4;
+    ball.x = 5.0;
+    ball.y = 4.8;
     ball.z = 0.2;
     ball.vx = 42;
     ball.vy = -34;
     ball.trailColor = '#5ef2ff';
-    ball.trail = buildTrail(-9.2, 19.8, 0.1, 5.2, 5.4, 0.2, 14, 0.18);
+    ball.trail = buildTrail(-11.2, 19.8, 0.1, 5.0, 4.8, 0.2, 14, 0.18);
     return;
   }
 
@@ -216,23 +216,25 @@ export function applyShotScene(world, cam, shotName, rng) {
     world.controlledId = 'home_9';
     world.shotCharge = 0;
 
-    // Winners (Harbor Kites) arms up; losers (Ember Foxes) heads down; all clear of upper-middle stats panel
+    // Winners (Harbor Kites) arms up celebrating; losers (Ember Foxes) heads down; all clear of upper-middle stats panel
     placePlayer(players, 'home_1', -47, 2, 0, { celebrate: 1, runPhase: 1.0 });
-    placePlayer(players, 'home_4', -34, -7, 0.1, { celebrate: 1, runPhase: 2.0 });
-    placePlayer(players, 'home_6', -15, 25, -0.1, { celebrate: 1, runPhase: 3.0 });
-    placePlayer(players, 'home_7', -8, 8.5, 0.1, { celebrate: 1, runPhase: 4.0 });
-    placePlayer(players, 'home_9', 9, 23.5, -0.2, { celebrate: 1, runPhase: 1.6, stamina: 0.72 });
+    placePlayer(players, 'home_4', -35, -2.5, 0.1, { celebrate: 1, runPhase: 2.0 });
+    placePlayer(players, 'home_6', -16, 24.5, -0.1, { celebrate: 1, runPhase: 3.0 });
+    placePlayer(players, 'home_7', -9.5, 13.0, 0.1, { celebrate: 1, runPhase: 4.0 });
+    placePlayer(players, 'home_9', 10.5, 23.5, -0.2, { celebrate: 1, runPhase: 1.6, stamina: 0.72 });
 
     placePlayer(players, 'away_1', 47, 2, Math.PI, { dejected: 1 });
-    placePlayer(players, 'away_3', 34, -7, Math.PI, { dejected: 1 });
-    placePlayer(players, 'away_5', 28, 21.5, Math.PI, { dejected: 1 });
-    placePlayer(players, 'away_8', 17, 7.5, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_3', 35, -3.5, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_5', 29.5, 21.5, Math.PI, { dejected: 1 });
+    placePlayer(players, 'away_8', 18.5, 9.5, Math.PI, { dejected: 1 });
     placePlayer(players, 'away_11', -32, 20.5, 0, { dejected: 1 });
 
     ball.ownerId = null;
     ball.x = 0;
-    ball.y = 4.0;
+    ball.y = 6.5;
     ball.z = 0;
     ball.trail.length = 0;
+
+    triggerVictoryConfetti(celebration, 'home', cam, rng);
   }
 }

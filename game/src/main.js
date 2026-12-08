@@ -10,7 +10,7 @@ import { findNearestHomePlayer, updateHumanControl } from './playerActions.js';
 import { updateTeamAI } from './teamAI.js';
 import { createMatchClock, createMatchStats, resetMatchClock, updateMatchClock } from './matchClock.js';
 import { drawScoreboardHud } from './scoreboardHud.js';
-import { createGoalCelebration, drawGoalCelebration, triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
+import { createGoalCelebration, drawGoalCelebration, triggerGoalCelebration, triggerVictoryConfetti, updateGoalCelebration } from './goalCelebration.js';
 import { createCrowdAudio } from './crowdAudio.js';
 import { drawAimReticle, drawDustPuffs, drawPassLane, drawPowerShotArc, drawPowerShotBadge, updateDustPuffs } from './pitchOverlays.js';
 import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
@@ -129,6 +129,9 @@ function step(dt) {
           p.celebrate = p.team === 'away' ? 1 : 0;
           p.dejected = p.team === 'home' ? 1 : 0;
         }
+      }
+      if (home !== away) {
+        triggerVictoryConfetti(world.celebration, home > away ? 'home' : 'away', cam, world.rng);
       }
       announce(`Full time. Harbor Kites ${home}, Ember Foxes ${away}.`);
     }
