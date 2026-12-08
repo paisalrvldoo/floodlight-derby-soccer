@@ -44,6 +44,11 @@ export function createTeamPlayers() {
         diveTimer: 0,
         diveDir: 0,
         celebrate: 0,
+        sprinting: false,
+        isPressing: false,
+        pressTargetX: 0,
+        pressTargetY: 0,
+        runArrow: null,
         skin: r.skin,
         hair: r.hair,
       });
@@ -67,6 +72,9 @@ export function resetPlayersForKickoff(players, kickoffTeam = 'home') {
     p.tackleCooldown = 0;
     p.diveTimer = 0;
     p.celebrate = 0;
+    p.sprinting = false;
+    p.isPressing = false;
+    p.runArrow = null;
   }
   const striker = players.find((p) => p.team === kickoffTeam && p.role === 'att' && p.homeY > 0);
   if (striker) {

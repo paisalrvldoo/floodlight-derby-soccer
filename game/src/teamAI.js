@@ -22,9 +22,16 @@ export function updateTeamAI(world, dt, events) {
     if (p.id === world.controlledId) continue;
 
     if (p.role === 'gk') {
+      p.isPressing = false;
+      p.sprinting = false;
+      p.runArrow = null;
       updateGoalkeeper(p, world, dt, events);
       continue;
     }
+
+    p.isPressing = false;
+    p.sprinting = false;
+    p.runArrow = null;
 
     const attackDir = TEAMS[p.team].attackDir;
     const teamHasBall = carrier ? carrier.team === p.team : ball.lastTouchTeam === p.team;
@@ -44,6 +51,13 @@ export function updateTeamAI(world, dt, events) {
       tx = ball.x - attackDir * 1.4;
       ty = ball.y;
       speed = PHYSICS.playerSprintSpeed * 0.84;
+      const distPress = Math.hypot((carrier ? carrier.x : ball.x) - p.x, (carrier ? carrier.y : ball.y) - p.y);
+      if (distPress < 24) {
+        p.isPressing = true;
+        p.pressTargetX = carrier ? carrier.x : ball.x;
+        p.pressTargetY = carrier ? carrier.y : ball.y;
+        p.sprinting = distPress > 5;
+      }
 
       // Away AI tackle attempt when closing in on home carrier
       if (p.team === 'away' && carrier && carrier.team === 'home' && p.tackleCooldown <= 0) {
@@ -65,6 +79,10 @@ export function updateTeamAI(world, dt, events) {
       ty = clampY(p.homeY * 0.85 + (p.role === 'att' ? wideSign * 4.5 : ball.y * 0.25));
       if (p.role === 'att' && Math.abs(ball.x - p.x) < 26) {
         tx = clampX(tx + attackDir * 10);
+      }
+      if (p.team === 'home' && p.role === 'att' && (tx - p.x) > 6 && Math.hypot(tx - p.x, ty - p.y) > 7) {
+        p.runArrow = { toX: tx, toY: ty, alpha: 0.72 };
+        p.sprinting = Math.hypot(tx - p.x, ty - p.y) > 11;
       }
       speed = PHYSICS.playerWalkSpeed * 0.94;
     } else {

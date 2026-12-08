@@ -67,6 +67,9 @@ export function updateHumanControl(world, input, cam, dt, events) {
   const move = input.getMoveVector();
   const moving = Math.hypot(move.x, move.y) > 0.05;
   const sprinting = moving && input.isSprinting() && active.stamina > 0.06;
+  active.sprinting = sprinting;
+  active.isPressing = false;
+  active.runArrow = null;
 
   if (sprinting) {
     active.stamina = Math.max(0, active.stamina - PHYSICS.staminaDrain * dt);
@@ -118,6 +121,9 @@ export function updateHumanControl(world, input, cam, dt, events) {
       world.controlledId = target.role === 'gk' ? world.controlledId : target.id;
     }
     kickBall(ball, active, Math.cos(angle) * power, Math.sin(angle) * power, 0.8, '#7ce0ff');
+    world.passLane = target
+      ? { fromX: active.x, fromY: active.y, toX: target.x + target.vx * 0.22, toY: target.y + target.vy * 0.22, timer: 0.9 }
+      : null;
     world.shotCharge = 0;
     world.stats.homePasses++;
     events.pass = true;

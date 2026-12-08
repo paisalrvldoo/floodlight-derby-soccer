@@ -18,6 +18,7 @@ import {
 } from './playerModels3d.js';
 import { createBall, resetBall, updateBallPhysics } from './ballPhysics.js';
 import { createBall3D, syncBall3D } from './ball3d.js';
+import { createTacticalOverlays3D, updateTacticalOverlays3D } from './tacticalOverlays3d.js';
 import { createInput } from './input.js';
 import { findNearestHomePlayer, updateHumanControl } from './playerActions.js';
 import { updateTeamAI } from './teamAI.js';
@@ -59,12 +60,14 @@ const world = {
   celebration: createGoalCelebration(scene),
   controlledId: 'home_9',
   passTargetId: null,
+  passLane: null,
   aimAngle: 0,
   shotCharge: 0,
 };
 
 const playerRig = createPlayerMeshes(scene, world.players, renderer);
 const ball3d = createBall3D(scene, renderer);
+const tactical3d = createTacticalOverlays3D(scene, renderer);
 
 function announce(msg) {
   if (statusEl) statusEl.textContent = msg;
@@ -90,6 +93,7 @@ function startNewMatch() {
   world.celebration.particles.length = 0;
   world.celebration.mesh.count = 0;
   world.controlledId = 'home_9';
+  world.passLane = null;
   world.shotCharge = 0;
   announce('Kick off: Harbor Kites versus Ember Foxes');
 }
@@ -98,6 +102,7 @@ function setupKickoff(team) {
   resetPlayersForKickoff(world.players, team);
   resetBall(world.ball, 0, 0);
   world.controlledId = findNearestHomePlayer(world.players, 0, 0)?.id ?? 'home_9';
+  world.passLane = null;
   world.shotCharge = 0;
 }
 
@@ -134,6 +139,10 @@ function step(dt) {
   if (events.resetKickoff) setupKickoff(events.resetKickoff);
 
   if (world.clock.phase === 'playing') {
+    if (world.passLane) {
+      world.passLane.timer -= dt;
+      if (world.passLane.timer <= 0) world.passLane = null;
+    }
     updateHumanControl(world, input, cam, dt, events);
     updateTeamAI(world, dt, events);
     updateBallPhysics(world.ball, world.players, dt, events);
@@ -185,6 +194,7 @@ function render() {
   updateStadium3D(stadium3d, world.time, world.celebration);
   syncPlayerMeshes(playerRig, world.players, world);
   syncBall3D(ball3d, world.ball);
+  updateTacticalOverlays3D(tactical3d, world);
 
   renderer.render(scene, cam.camera);
 
