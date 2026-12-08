@@ -1,7 +1,6 @@
-// 3D soccer ball physics, goal-line/post detection, dribble control, and high-contrast ball renderer.
+// 3D soccer ball physics, goal-line/post detection, and dribble control.
 
 import { PHYSICS, PITCH, TEAMS } from './constants.js';
-import { worldToScreen } from './camera.js';
 
 export function createBall() {
   return {
@@ -189,95 +188,4 @@ export function updateBallPhysics(ball, players, dt, events) {
 function clampBallToPitch(ball) {
   ball.x = Math.max(-PITCH.halfW + 0.5, Math.min(PITCH.halfW - 0.5, ball.x));
   ball.y = Math.max(-PITCH.halfH + 0.5, Math.min(PITCH.halfH - 0.5, ball.y));
-}
-
-export function drawBall(ctx, cam, ball) {
-  const ground = worldToScreen(cam, ball.x, ball.y, 0);
-  const pos = worldToScreen(cam, ball.x, ball.y, ball.z);
-  const s = pos.scale * (cam.height / 800);
-  const r = Math.max(8.5, 13.2 * s);
-
-  ctx.save();
-
-  // Motion trail behind fast passes & shots
-  if (ball.trail.length > 1) {
-    for (let i = 1; i < ball.trail.length; i++) {
-      const t = i / ball.trail.length;
-      const a = worldToScreen(cam, ball.trail[i - 1].x, ball.trail[i - 1].y, ball.trail[i - 1].z);
-      const b = worldToScreen(cam, ball.trail[i].x, ball.trail[i].y, ball.trail[i].z);
-      ctx.strokeStyle = ball.trailColor;
-      ctx.globalAlpha = t * 0.52;
-      ctx.lineWidth = r * 1.35 * t;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // Separated ground shadow showing height z clearly
-  const heightShrink = Math.max(0.55, 1 - ball.z * 0.045);
-  ctx.fillStyle = `rgba(2, 12, 6, ${Math.max(0.28, 0.56 - ball.z * 0.028)})`;
-  ctx.beginPath();
-  ctx.ellipse(ground.x, ground.y + 1.5 * s, r * 1.18 * heightShrink, r * 0.52 * heightShrink, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Subtle glow ring when airborne at high speed so the ball reads at thumbnail size
-  if (ball.z > 0.6 || ball.trail.length > 4) {
-    const glow = ctx.createRadialGradient(pos.x, pos.y, r * 0.6, pos.x, pos.y, r * 1.9);
-    glow.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(pos.x, pos.y, r * 1.9, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Soccer ball sphere
-  const sphere = ctx.createRadialGradient(pos.x - r * 0.3, pos.y - r * 0.35, r * 0.12, pos.x, pos.y, r);
-  sphere.addColorStop(0, '#ffffff');
-  sphere.addColorStop(0.72, '#e8eef5');
-  sphere.addColorStop(1, '#9fb0c2');
-  ctx.fillStyle = sphere;
-  ctx.beginPath();
-  ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Rotating classic pentagon panels clipped to sphere
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.translate(pos.x, pos.y);
-  ctx.rotate(ball.rot);
-  ctx.fillStyle = '#181e29';
-  drawPentagon(ctx, 0, 0, r * 0.36);
-  for (let i = 0; i < 5; i++) {
-    const a = (i * Math.PI * 2) / 5;
-    drawPentagon(ctx, Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92, r * 0.34);
-  }
-  ctx.restore();
-
-  ctx.strokeStyle = '#111824';
-  ctx.lineWidth = Math.max(1.4, 1.7 * s);
-  ctx.beginPath();
-  ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-function drawPentagon(ctx, cx, cy, rad) {
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const a = -Math.PI * 0.5 + (i * Math.PI * 2) / 5;
-    const x = cx + Math.cos(a) * rad;
-    const y = cy + Math.sin(a) * rad;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fill();
 }
