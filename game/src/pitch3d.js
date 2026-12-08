@@ -11,15 +11,18 @@ export function createPitch3D(scene, renderer) {
   const group = new THREE.Group();
   const maxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
 
-  // Mowed turf + white pitch markings texture + subtle stripe roughness sheen
+  // Mowed turf + procedural grass grain/wear + white markings + floodlight satin sheen
   const turfTex = createPitchTexture(maxAniso);
   const roughTex = createPitchRoughnessTexture(maxAniso);
+  const bumpTex = createPitchBumpTexture(maxAniso);
   const turfGeo = new THREE.PlaneGeometry(APRON_W, APRON_H);
   const turfMat = new THREE.MeshStandardMaterial({
     map: turfTex,
     roughnessMap: roughTex,
-    roughness: 0.84,
-    metalness: 0.04,
+    bumpMap: bumpTex,
+    bumpScale: 0.04,
+    roughness: 0.94,
+    metalness: 0.05,
   });
   const turf = new THREE.Mesh(turfGeo, turfMat);
   turf.rotation.x = -Math.PI / 2;
@@ -66,20 +69,24 @@ function createPitchTexture(maxAniso) {
   const sx = (dx) => (dx / APRON_W) * W;
   const sy = (dy) => (dy / APRON_H) * H;
 
-  // Rich dark stadium perimeter turf apron
-  ctx.fillStyle = '#093d1b';
-  ctx.fillRect(0, 0, W, H);
+  const rng = createSeededRng(20260716);
 
-  // Playable pitch mowed vertical stripes (12 deep saturated stadium greens with clear contrast)
+  // Rich dark stadium perimeter turf apron with mowed perimeter collar
+  ctx.fillStyle = '#143f18';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1b5320';
+  ctx.fillRect(wx(-PITCH.halfW - 3.2), wy(-PITCH.halfH - 2.6), sx((PITCH.halfW + 3.2) * 2), sy((PITCH.halfH + 2.6) * 2));
+
+  // Playable pitch crisp mowed stripes (12 lush natural stadium greens)
   const stripes = 12;
   const stripeW = (PITCH.halfW * 2) / stripes;
   for (let i = 0; i < stripes; i++) {
     const x0 = -PITCH.halfW + i * stripeW;
-    ctx.fillStyle = i % 2 === 0 ? '#0d6327' : '#1b8a3b';
+    ctx.fillStyle = i % 2 === 0 ? '#195c1e' : '#2c7d29';
     ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1.5, sy(PITCH.halfH * 2));
   }
 
-  // Subtle checker + diagonal cross-cut mow pattern inside the pitch
+  // Cross-mow checker pattern + directional mower roller micro-streaks inside pitch
   ctx.save();
   ctx.beginPath();
   ctx.rect(wx(-PITCH.halfW), wy(-PITCH.halfH), sx(PITCH.halfW * 2), sy(PITCH.halfH * 2));
@@ -89,39 +96,68 @@ function createPitchTexture(maxAniso) {
   const rowH = (PITCH.halfH * 2) / rows;
   for (let r = 0; r < rows; r++) {
     for (let i = 0; i < stripes; i++) {
-      if ((r + i) % 2 === 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-      } else {
-        ctx.fillStyle = 'rgba(0, 18, 6, 0.055)';
-      }
+      ctx.fillStyle = (r + i) % 2 === 0 ? 'rgba(186, 236, 102, 0.068)' : 'rgba(6, 26, 8, 0.075)';
       ctx.fillRect(wx(-PITCH.halfW + i * stripeW), wy(-PITCH.halfH + r * rowH), sx(stripeW) + 1, sy(rowH) + 1);
     }
   }
 
-  // Faint diagonal mower pass lines for broadcast turf texture
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.024)';
-  ctx.lineWidth = sx(1.6);
-  for (let d = -PITCH.halfW - PITCH.halfH; d <= PITCH.halfW + PITCH.halfH; d += 5.2) {
-    ctx.beginPath();
-    ctx.moveTo(wx(d), wy(-PITCH.halfH));
-    ctx.lineTo(wx(d + PITCH.halfH * 1.4), wy(PITCH.halfH));
-    ctx.stroke();
+  // Subtle mower seam accents & directional mower brush streaks (lengthwise + crosswise)
+  ctx.lineWidth = Math.max(1.5, sx(0.1));
+  for (let i = 1; i < stripes; i++) {
+    const xEdge = wx(-PITCH.halfW + i * stripeW);
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(8, 34, 10, 0.14)' : 'rgba(195, 240, 120, 0.10)';
+    ctx.beginPath(); ctx.moveTo(xEdge, wy(-PITCH.halfH)); ctx.lineTo(xEdge, wy(PITCH.halfH)); ctx.stroke();
+  }
+  for (let i = 0; i < 420; i++) {
+    const vertical = i < 240;
+    const x = wx(-PITCH.halfW + rng() * PITCH.halfW * 2);
+    const y = wy(-PITCH.halfH + rng() * PITCH.halfH * 2);
+    const len = vertical ? sy(4 + rng() * 14) : sx(5 + rng() * 16);
+    ctx.strokeStyle = rng() > 0.5 ? 'rgba(205, 245, 130, 0.032)' : 'rgba(5, 24, 7, 0.038)';
+    ctx.lineWidth = 1.4 + rng() * 1.4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(vertical ? x : x + len, vertical ? y + len : y); ctx.stroke();
   }
   ctx.restore();
 
-  // Deep stadium edge vignette (keeps center lush and saturated without washing out grass)
-  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.14, W * 0.5, H * 0.5, W * 0.52);
-  pool.addColorStop(0, 'rgba(30, 140, 55, 0.05)');
+  // Macro organic chlorophyll variation so turf never reads flat or tiled
+  for (let i = 0; i < 110; i++) {
+    const cx = rng() * W, cy = rng() * H, rx = 55 + rng() * 150, ry = 35 + rng() * 95;
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+    grad.addColorStop(0, rng() > 0.48 ? 'rgba(130, 178, 56, 0.042)' : 'rgba(6, 38, 12, 0.048)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+
+  // Fine procedural grass-blade / tuft grain & directional micro-fibers across full turf
+  const grainTile = createGrassGrainTile(256, 918273);
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.42;
+  ctx.fillStyle = ctx.createPattern(grainTile, 'repeat');
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Realistic match wear & scuffing at goalmouths, penalty spots, and centre spot
+  drawWearPatches(ctx, wx, wy, sx, sy, createSeededRng(44109), false);
+
+  // Deep stadium edge vignette (keeps center lush and rich without washing out grass)
+  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.16, W * 0.5, H * 0.5, W * 0.54);
+  pool.addColorStop(0, 'rgba(60, 138, 42, 0.05)');
   pool.addColorStop(0.68, 'rgba(0, 18, 8, 0.04)');
-  pool.addColorStop(1, 'rgba(0, 10, 18, 0.36)');
+  pool.addColorStop(1, 'rgba(0, 10, 18, 0.34)');
   ctx.fillStyle = pool;
   ctx.fillRect(0, 0, W, H);
 
-  // Crisp bright pure white pitch markings
+  // Crisp bright pure white pitch markings with subtle turf-edge contrast shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(4, 24, 8, 0.42)';
+  ctx.shadowBlur = 5;
   ctx.strokeStyle = '#ffffff';
   ctx.fillStyle = '#ffffff';
-  ctx.lineWidth = Math.max(9.5, sx(0.54));
+  ctx.lineWidth = Math.max(10.0, sx(0.56));
   ctx.lineJoin = 'miter';
+  ctx.lineCap = 'square';
 
   // Outer pitch boundary
   ctx.strokeRect(wx(-PITCH.halfW), wy(-PITCH.halfH), sx(PITCH.halfW * 2), sy(PITCH.halfH * 2));
@@ -138,7 +174,7 @@ function createPitchTexture(maxAniso) {
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(wx(0), wy(0), sx(0.72), 0, Math.PI * 2);
+  ctx.ellipse(wx(0), wy(0), sx(0.72), sy(0.72), 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Left & Right penalty areas, 6-yard boxes, penalty spots, and arcs
@@ -152,7 +188,7 @@ function createPitchTexture(maxAniso) {
 
     const spotX = s * PITCH.penaltySpotX;
     ctx.beginPath();
-    ctx.arc(wx(spotX), wy(0), sx(0.62), 0, Math.PI * 2);
+    ctx.ellipse(wx(spotX), wy(0), sx(0.62), sy(0.62), 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Penalty arc outside the box
@@ -180,6 +216,7 @@ function createPitchTexture(maxAniso) {
     ctx.ellipse(wx(cx), wy(cy), sx(PITCH.cornerArcR), sy(PITCH.cornerArcR), 0, a0, a1);
     ctx.stroke();
   }
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -188,13 +225,13 @@ function createPitchTexture(maxAniso) {
 }
 
 function createPitchRoughnessTexture(maxAniso) {
-  const W = 512;
-  const H = 256;
+  const W = 1536;
+  const H = 1024;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#e0e0e0';
+  ctx.fillStyle = '#eaeaea';
   ctx.fillRect(0, 0, W, H);
 
   const wx = (x) => ((x + APRON_W * 0.5) / APRON_W) * W;
@@ -202,16 +239,153 @@ function createPitchRoughnessTexture(maxAniso) {
   const sx = (dx) => (dx / APRON_W) * W;
   const sy = (dy) => (dy / APRON_H) * H;
 
+  // Alternating mowed stripes: velvety dark bands vs satin floodlight-catching light bands
   const stripes = 12;
   const stripeW = (PITCH.halfW * 2) / stripes;
   for (let i = 0; i < stripes; i++) {
     const x0 = -PITCH.halfW + i * stripeW;
-    ctx.fillStyle = i % 2 === 0 ? '#d8d8d8' : '#a8a8a8';
+    ctx.fillStyle = i % 2 === 0 ? '#e6e6e6' : '#bcbcbc';
     ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1, sy(PITCH.halfH * 2));
   }
+
+  // Cross-mow checker specular sheen modulation
+  const rows = 8;
+  const rowH = (PITCH.halfH * 2) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = (r + i) % 2 === 0 ? 'rgba(0, 0, 0, 0.055)' : 'rgba(255, 255, 255, 0.055)';
+      ctx.fillRect(wx(-PITCH.halfW + i * stripeW), wy(-PITCH.halfH + r * rowH), sx(stripeW) + 1, sy(rowH) + 1);
+    }
+  }
+
+  // Subtle fibrous grass-blade roughness grain so floodlight sheen shimmers organically
+  const grainTile = createGrassGrainTile(256, 331907);
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = ctx.createPattern(grainTile, 'repeat');
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  // Worn goalmouths, penalty spots, and centre spot are drier/more matte than lush blades
+  drawWearPatches(ctx, wx, wy, sx, sy, createSeededRng(44109), true);
+
   const tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = maxAniso;
   return tex;
+}
+
+function createPitchBumpTexture(maxAniso) {
+  const cv = createGrassGrainTile(512, 774123);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 11);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createSeededRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function createGrassGrainTile(size, seed) {
+  const rng = createSeededRng(seed);
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const ctx = cv.getContext('2d');
+
+  // Seamless per-pixel grass tuft grain centered at neutral 128
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.max(76, Math.min(182, Math.round(128 + (rng() + rng() - 1) * 28)));
+    d[i] = Math.max(70, v - 3);
+    d[i + 1] = Math.min(190, v + 4);
+    d[i + 2] = Math.max(66, v - 7);
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Soft seamless meso-tuft clusters (survive wide broadcast mipmapping)
+  for (let i = 0, n = Math.round((size * size) / 420); i < n; i++) {
+    const x = rng() * size, y = rng() * size, r = 2.2 + rng() * 5.2;
+    ctx.fillStyle = rng() > 0.48 ? 'rgba(196, 212, 168, 0.15)' : 'rgba(54, 72, 48, 0.16)';
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      if (x + ox + r < 0 || x + ox - r > size || y + oy + r < 0 || y + oy - r > size) continue;
+      ctx.beginPath(); ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Crisp wrapped directional micro-fibers (grass blades aligned subtly along mowing axes)
+  ctx.lineCap = 'round';
+  for (let i = 0, n = Math.round((size * size) / 28); i < n; i++) {
+    const x = rng() * size, y = rng() * size;
+    const ang = (rng() < 0.32 ? 0 : Math.PI * 0.5) + (rng() - 0.5) * 0.55;
+    const len = 2.8 + rng() * 5.8, dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+    ctx.strokeStyle = rng() > 0.47 ? 'rgba(214, 232, 178, 0.28)' : 'rgba(38, 56, 36, 0.28)';
+    ctx.lineWidth = 0.8 + rng() * 0.9;
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      const x0 = x + ox, y0 = y + oy;
+      if (x0 < -len || x0 > size + len || y0 < -len || y0 > size + len) continue;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx, y0 + dy); ctx.stroke();
+    }
+  }
+  return cv;
+}
+
+function drawWearPatches(ctx, wx, wy, sx, sy, rng, isRough) {
+  const paintEllipse = (cx, cy, rx, ry, innerCol, midCol) => {
+    const prx = sx(rx), pry = sy(ry);
+    ctx.save(); ctx.translate(wx(cx), wy(cy)); ctx.scale(1, pry / prx);
+    const g = ctx.createRadialGradient(0, 0, prx * 0.08, 0, 0, prx);
+    g.addColorStop(0, innerCol); g.addColorStop(0.55, midCol); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, prx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  };
+  const paintScuffs = (cx, cy, rx, ry, count, strength) => {
+    for (let i = 0; i < count; i++) {
+      const a = rng() * Math.PI * 2, dist = Math.sqrt(rng());
+      ctx.save();
+      ctx.translate(wx(cx + Math.cos(a) * rx * dist), wy(cy + Math.sin(a) * ry * dist));
+      ctx.rotate(rng() * Math.PI);
+      ctx.fillStyle = isRough
+        ? `rgba(252, 252, 252, ${(0.24 * strength).toFixed(3)})`
+        : rng() > 0.42
+          ? `rgba(148, 134, 78, ${(0.28 * strength).toFixed(3)})`
+          : `rgba(82, 66, 38, ${(0.26 * strength).toFixed(3)})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, sx(0.18 + rng() * 0.46), sy(0.09 + rng() * 0.22), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  };
+
+  // Both goalmouths (six-yard box / keeper area) and penalty spots
+  for (const s of [-1, 1]) {
+    const gx = s * (PITCH.halfW - 2.2), px = s * PITCH.penaltySpotX;
+    paintEllipse(gx, 0, 4.4, 6.4,
+      isRough ? 'rgba(255, 255, 255, 0.72)' : 'rgba(122, 102, 62, 0.30)',
+      isRough ? 'rgba(248, 248, 248, 0.36)' : 'rgba(136, 126, 70, 0.16)');
+    paintEllipse(s * (PITCH.halfW - 4.8), 0, 2.8, 4.2,
+      isRough ? 'rgba(252, 252, 252, 0.42)' : 'rgba(134, 124, 68, 0.18)',
+      isRough ? 'rgba(246, 246, 246, 0.18)' : 'rgba(120, 114, 62, 0.08)');
+    paintScuffs(gx, 0, 3.8, 5.6, 52, 1.0);
+    paintEllipse(px, 0, 2.6, 2.2,
+      isRough ? 'rgba(254, 254, 254, 0.56)' : 'rgba(130, 118, 66, 0.24)',
+      isRough ? 'rgba(248, 248, 248, 0.24)' : 'rgba(128, 120, 66, 0.10)');
+    paintScuffs(px, 0, 2.2, 1.8, 16, 0.82);
+  }
+
+  // Centre spot / kickoff hub wear
+  paintEllipse(0, 0, 3.8, 3.2,
+    isRough ? 'rgba(252, 252, 252, 0.48)' : 'rgba(126, 118, 66, 0.20)',
+    isRough ? 'rgba(246, 246, 246, 0.20)' : 'rgba(118, 114, 62, 0.09)');
+  paintScuffs(0, 0, 3.2, 2.7, 22, 0.72);
 }
 
 function createNetTexture(maxAniso) {
