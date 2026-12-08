@@ -1,0 +1,179 @@
+// Three.js WebGL scene, night stadium lighting, shadows, and broadcast camera projection.
+
+import * as THREE from '../vendor/three.module.min.js';
+
+const _proj = new THREE.Vector3();
+const _ndc = new THREE.Vector2();
+const _raycaster = new THREE.Raycaster();
+const _groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _hit = new THREE.Vector3();
+
+export function createScene3D(canvas) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true,
+  });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x091326);
+  scene.fog = new THREE.FogExp2(0x091326, 0.0018);
+
+  const camera = new THREE.PerspectiveCamera(38, 16 / 10, 1, 420);
+
+  // Night stadium lighting: bright overhead floodlight key + cool cross fill + bounce
+  const hemi = new THREE.HemisphereLight(0xaad0ff, 0x1b4728, 1.05);
+  scene.add(hemi);
+
+  const ambient = new THREE.AmbientLight(0xdcecff, 0.36);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
+  keyLight.position.set(16, 74, 40);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 2048;
+  keyLight.shadow.mapSize.height = 2048;
+  keyLight.shadow.camera.near = 10;
+  keyLight.shadow.camera.far = 220;
+  keyLight.shadow.camera.left = -74;
+  keyLight.shadow.camera.right = 74;
+  keyLight.shadow.camera.top = 54;
+  keyLight.shadow.camera.bottom = -54;
+  keyLight.shadow.bias = -0.00045;
+  keyLight.shadow.radius = 2.4;
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0xc8e4ff, 0.82);
+  fillLight.position.set(-42, 60, -34);
+  scene.add(fillLight);
+
+  // Subtle night sky dome gradient so upper stadium horizon reads with depth
+  const skyGeo = new THREE.SphereGeometry(260, 24, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x050b18) },
+      horizonColor: { value: new THREE.Color(0x13284a) },
+    },
+    vertexShader: `
+      varying float vH;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vH = clamp(normalize(wp.xyz).y, 0.0, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      varying float vH;
+      void main() {
+        vec3 col = mix(horizonColor, topColor, pow(vH, 0.55));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+  const cam = {
+    camera,
+    width: Math.max(1, window.innerWidth),
+    height: Math.max(1, window.innerHeight),
+    followX: 0,
+    followZ: 0,
+    wideMode: false,
+    shakeTime: 0,
+    shakeX: 0,
+    shakeY: 0,
+  };
+
+  setWideBroadcastCamera(cam);
+  resizeScene3D(renderer, cam, window.innerWidth, window.innerHeight);
+
+  return { renderer, scene, cam };
+}
+
+export function resizeScene3D(renderer, cam, width, height) {
+  cam.width = Math.max(1, width);
+  cam.height = Math.max(1, height);
+  cam.camera.aspect = cam.width / cam.height;
+  cam.camera.updateProjectionMatrix();
+  renderer.setSize(cam.width, cam.height, false);
+}
+
+export function setWideBroadcastCamera(cam) {
+  cam.wideMode = true;
+  cam.followX = 0;
+  cam.followZ = 0;
+  cam.camera.fov = 38;
+  cam.camera.position.set(0, 53, 93);
+  cam.camera.lookAt(0, 0, -2.5);
+  cam.camera.updateProjectionMatrix();
+  cam.camera.updateMatrixWorld();
+}
+
+export function updateBroadcastCamera(cam, ball, dt, rng) {
+  if (cam.shakeTime > 0) {
+    cam.shakeTime = Math.max(0, cam.shakeTime - dt);
+    const amp = 1.2 * (cam.shakeTime / 0.35);
+    cam.shakeX = (rng() * 2 - 1) * amp;
+    cam.shakeY = (rng() * 2 - 1) * amp;
+  } else {
+    cam.shakeX = 0;
+    cam.shakeY = 0;
+  }
+
+  if (cam.wideMode) {
+    cam.camera.position.set(cam.shakeX, 53 + cam.shakeY, 93);
+    cam.camera.lookAt(cam.shakeX * 0.4, 0, -2.5);
+    cam.camera.updateMatrixWorld();
+    return;
+  }
+
+  // Live broadcast follow camera tracks play horizontally from the main stand
+  const targetX = Math.max(-20, Math.min(20, ball.x * 0.42));
+  const targetZ = Math.max(-6, Math.min(6, ball.y * 0.16));
+  const blend = 1 - Math.exp(-5.2 * dt);
+  cam.followX += (targetX - cam.followX) * blend;
+  cam.followZ += (targetZ - cam.followZ) * blend;
+
+  const targetFov = 35;
+  if (Math.abs(cam.camera.fov - targetFov) > 0.05) {
+    cam.camera.fov += (targetFov - cam.camera.fov) * blend;
+    cam.camera.updateProjectionMatrix();
+  }
+
+  cam.camera.position.set(cam.followX + cam.shakeX, 45 + cam.shakeY, 80 + cam.followZ);
+  cam.camera.lookAt(cam.followX * 1.05, 0, cam.followZ - 2.2);
+  cam.camera.updateMatrixWorld();
+}
+
+export function triggerCameraShake(cam, duration = 0.35) {
+  cam.shakeTime = Math.max(cam.shakeTime, duration);
+}
+
+export function worldToScreen(cam, wx, wy, wz = 0) {
+  _proj.set(wx, wz, wy);
+  _proj.project(cam.camera);
+  return {
+    x: (_proj.x * 0.5 + 0.5) * cam.width,
+    y: (-_proj.y * 0.5 + 0.5) * cam.height,
+    visible: _proj.z >= -1 && _proj.z <= 1,
+  };
+}
+
+export function screenToWorld(cam, sx, sy) {
+  _ndc.set((sx / cam.width) * 2 - 1, -(sy / cam.height) * 2 + 1);
+  _raycaster.setFromCamera(_ndc, cam.camera);
+  const ok = _raycaster.ray.intersectPlane(_groundPlane, _hit);
+  if (!ok) return { x: 0, y: 0 };
+  return { x: _hit.x, y: _hit.z };
+}
