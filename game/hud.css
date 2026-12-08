@@ -1,0 +1,159 @@
+/* Crisp broadcast DOM HUD overlay styles for FLOODLIGHT DERBY 3D */
+#ui {
+  position: fixed; inset: 0; z-index: 3; pointer-events: none; color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+}
+.hud-hidden { display: none !important; }
+
+/* Top-left broadcast scoreboard + match clock */
+.hud-scorebar {
+  position: absolute; top: 14px; left: 16px; display: flex; align-items: stretch; height: 44px;
+  border-radius: 9px; background: rgba(8, 15, 29, 0.94); overflow: hidden;
+  border: 1.5px solid rgba(205, 232, 255, 0.38); box-shadow: 0 5px 18px rgba(0, 0, 0, 0.65);
+}
+.hud-score-main { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.hud-chip { width: 9px; align-self: stretch; flex-shrink: 0; }
+.hud-chip-home { background: #24baff; }
+.hud-chip-away { background: #ff6b22; }
+.hud-crest { width: 20px; height: 20px; flex-shrink: 0; display: block; }
+.hud-team-short { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; color: #eef7ff; }
+.hud-score-num {
+  font-size: 24px; font-weight: 900; padding: 0 6px; letter-spacing: 1px;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.hud-clock-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 96px; padding: 0 12px; background: rgba(18, 32, 56, 0.96);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hud-half { font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: #7ce0ff; line-height: 1.1; }
+.hud-half.is-ft { color: #ffd54f; }
+.hud-clock {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 18px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+
+/* Controlled player overhead tag + downward arrow */
+.hud-overhead {
+  position: absolute; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.hud-overhead-pill {
+  padding: 2px 8px; border-radius: 6px; background: rgba(6, 15, 28, 0.92);
+  border: 1.6px solid #5ef2ff; font-size: 12px; font-weight: 800; letter-spacing: 0.3px;
+  white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+.hud-overhead.is-charging .hud-overhead-pill { border-color: #ffd54f; color: #fff8d6; }
+.hud-overhead-arrow {
+  width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-top: 8px solid #5ef2ff; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+.hud-overhead.is-charging .hud-overhead-arrow { border-top-color: #ffd54f; }
+
+/* Bottom-left controlled player stamina + shot power meters */
+.hud-meters {
+  position: absolute; left: 16px; bottom: 10px; display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px 7px 8px; width: 252px; border-radius: 9px;
+  background: rgba(8, 15, 28, 0.92); border: 1.5px solid rgba(124, 224, 255, 0.44);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+.hud-meters.is-charging { border-color: rgba(255, 213, 79, 0.85); }
+.hud-jersey-badge {
+  width: 34px; height: 34px; border-radius: 7px; background: #24baff; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.hud-bars-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.hud-player-name { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #eef7ff; line-height: 1; }
+.hud-bar-row { display: flex; align-items: center; gap: 6px; }
+.hud-bar-lbl { width: 48px; font-size: 9px; font-weight: 800; color: rgba(198, 226, 252, 0.88); }
+.hud-bar-track { flex: 1; height: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.hud-bar-track.is-power { height: 9px; }
+.hud-bar-fill { height: 100%; border-radius: 3px; background: #2be68b; }
+.hud-bar-fill.is-low { background: #ff6b4a; }
+.hud-bar-fill.is-power {
+  background: linear-gradient(90deg, #3be882 0%, #ffd54f 55%, #ff5722 100%);
+  box-shadow: 0 0 8px rgba(255, 213, 79, 0.6);
+}
+
+/* Bottom-right controls strip */
+.hud-controls {
+  position: absolute; right: 16px; bottom: 12px; padding: 5px 11px; border-radius: 6px;
+  background: rgba(8, 15, 28, 0.82); border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11px; font-weight: 600; color: rgba(228, 242, 255, 0.9);
+}
+
+/* Top-centre Half-Time pill */
+.hud-halftime {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  padding: 9px 32px; border-radius: 10px; background: rgba(10, 18, 34, 0.94);
+  border: 2px solid #7ce0ff; font-size: 20px; font-weight: 900; letter-spacing: 1px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
+}
+
+/* Top-centre GOAL! celebration banner */
+.hud-goal-banner {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  min-width: 360px; padding: 7px 26px 9px; border-radius: 13px; border: 2.2px solid #fff;
+  text-align: center; box-shadow: 0 6px 26px rgba(30, 167, 253, 0.65), 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+.hud-goal-banner.is-home { background: linear-gradient(135deg, #09254a 0%, #1ea7fd 50%, #09254a 100%); }
+.hud-goal-banner.is-away {
+  background: linear-gradient(135deg, #3b1206 0%, #ff6422 50%, #3b1206 100%);
+  box-shadow: 0 6px 26px rgba(255, 100, 34, 0.65), 0 4px 16px rgba(0, 0, 0, 0.7);
+}
+.hud-goal-title {
+  font-size: 38px; font-weight: 900; line-height: 1.04; letter-spacing: 2px;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.68), 0 0 14px rgba(0, 0, 0, 0.5);
+}
+.hud-goal-sub {
+  margin-top: 2px; font-size: 13.5px; font-weight: 800; letter-spacing: 0.8px;
+  color: #ffe066; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Upper-middle compact Full-Time panel (sits cleanly over far stands above pitch play) */
+.hud-fulltime {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  width: 388px; padding: 9px 18px 10px; border-radius: 13px;
+  background: rgba(7, 14, 27, 0.96); border: 2px solid rgba(255, 213, 79, 0.78);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.78); text-align: center;
+}
+.hud-ft-head { font-size: 11.5px; font-weight: 900; letter-spacing: 1px; color: #ffd54f; }
+.hud-ft-score-row { display: flex; align-items: center; justify-content: space-between; margin: 3px 12px 5px; }
+.hud-ft-team { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; }
+.hud-ft-team.is-home { color: #7ce0ff; }
+.hud-ft-team.is-away { color: #ffb35c; }
+.hud-ft-score { font-size: 27px; font-weight: 900; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+.hud-ft-stats { border-top: 1px solid rgba(255, 255, 255, 0.14); padding-top: 5px; display: flex; flex-direction: column; gap: 5px; }
+.hud-stat-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; line-height: 1; margin-bottom: 3px; }
+.hud-stat-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; color: rgba(205, 225, 245, 0.82); }
+.hud-stat-bar { display: flex; height: 4px; gap: 2px; border-radius: 2px; overflow: hidden; }
+.hud-stat-home { background: #24baff; }
+.hud-stat-away { background: #ff6b22; }
+.hud-ft-cta {
+  margin: 7px auto 0; display: inline-block; padding: 3px 15px; border-radius: 12px;
+  background: rgba(30, 167, 253, 0.24); border: 1.2px solid rgba(124, 224, 255, 0.6);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #eaf6ff;
+}
+
+/* Title screen overlay */
+.hud-title-wrap {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(5, 11, 22, 0.22), rgba(4, 9, 18, 0.72));
+}
+.hud-title-card {
+  width: min(540px, 66vw); padding: 24px 28px 22px; border-radius: 16px;
+  background: rgba(8, 16, 30, 0.92); border: 2px solid rgba(124, 224, 255, 0.55);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72); text-align: center;
+}
+.hud-title-kicker { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #ffd54f; }
+.hud-title-main { margin: 6px 0 14px; font-size: 40px; font-weight: 900; letter-spacing: 0.8px; }
+.hud-title-matchup { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 18px; font-size: 16px; font-weight: 800; }
+.hud-title-vs { font-size: 14px; font-weight: 900; color: rgba(255, 255, 255, 0.6); }
+.hud-title-cta {
+  display: inline-block; padding: 11px 44px; border-radius: 24px; margin-bottom: 16px;
+  background: linear-gradient(90deg, #1ea7fd, #12c48b); color: #06111e; font-size: 16px; font-weight: 900;
+}
+.hud-title-controls { font-size: 12px; font-weight: 600; line-height: 1.65; color: rgba(220, 238, 255, 0.9); }
+.hud-title-note { margin-top: 8px; font-size: 11px; color: rgba(155, 190, 225, 0.76); }
