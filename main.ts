@@ -1,4 +1,6 @@
 // FLOODLIGHT DERBY — a make.fun best-soccer-game entry (Node 22, standard library only).
+// 5-a-side floodlit night soccer (Harbor Kites vs Ember Foxes) with broadcast perspective,
+// depth-scaled animated players, power-shot arcs, pass-lane & press overlays, and reactive crowds.
 // Copies the offline browser game in game/ (plain ES modules, procedural Canvas 2D and Web Audio,
 // zero network calls) and screenshots/ to MAKEFUN_OUTPUT_DIR (default /output), then writes
 // dossier.json via vendor/makefun-game.ts.
