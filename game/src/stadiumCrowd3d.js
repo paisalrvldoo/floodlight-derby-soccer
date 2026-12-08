@@ -181,17 +181,17 @@ export function updateGrandCrowd(crowd, time, celebration) {
 
 function buildStandBanners(group, maxAniso) {
   const specs = [
-    { zone: 'far', t: -0.68, text: 'FLY HIGH KITES', bg: '#09345e', fg: '#ffffff', accent: '#36ccff', w: 22 },
-    { zone: 'far', t: -0.18, text: 'HARBOR END', bg: '#0c4375', fg: '#eef9ff', accent: '#7ce0ff', w: 18 },
-    { zone: 'far', t: 0.24, text: 'EMBER NATION', bg: '#5a1b07', fg: '#fff3e2', accent: '#ff7024', w: 20 },
-    { zone: 'cornerR', t: 0.45, text: 'FEAR THE FOXES', bg: '#3e1409', fg: '#ffd6a3', accent: '#ff8c38', w: 18 },
-    { zone: 'endL', t: 0.36, text: 'SKY BLUE PRIDE', bg: '#0b3b68', fg: '#ffffff', accent: '#2ec8ff', w: 22 },
-    { zone: 'endR', t: 0.36, text: 'EMBER DEN', bg: '#4e1809', fg: '#fff0dd', accent: '#ff6e24', w: 22 },
+    { zone: 'far', t: -0.52, text: 'FLY HIGH KITES', bg: '#09345e', fg: '#ffffff', accent: '#36ccff', w: 18 },
+    { zone: 'far', t: -0.15, text: 'HARBOR END', bg: '#0c4375', fg: '#eef9ff', accent: '#7ce0ff', w: 15 },
+    { zone: 'far', t: 0.25, text: 'EMBER NATION', bg: '#5a1b07', fg: '#fff3e2', accent: '#ff7024', w: 18 },
+    { zone: 'cornerR', t: 0.45, text: 'FOX PACK', bg: '#3e1409', fg: '#ffd6a3', accent: '#ff8c38', w: 10 },
+    { zone: 'endL', t: 0.36, text: 'SKY BLUE PRIDE', bg: '#0b3b68', fg: '#ffffff', accent: '#2ec8ff', w: 20 },
+    { zone: 'endR', t: 0.36, text: 'EMBER DEN', bg: '#4e1809', fg: '#fff0dd', accent: '#ff6e24', w: 20 },
   ];
 
   const meshes = [];
   for (const b of specs) {
-    const pt = sampleBowlPoint(b.zone, b.t, 5.05);
+    const pt = sampleBowlPoint(b.zone, b.t, 4.95);
     const tex = createBannerTexture(b.text, b.bg, b.fg, b.accent, maxAniso);
     const mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(b.w, 1.95),
@@ -211,11 +211,11 @@ function buildWavingFlags(group, maxAniso) {
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xe6f0ff, roughness: 0.4 });
   const spots = [
     { zone: 'far', t: -0.84, off: 4.5, y: 7.4, section: 'home', tilt: 0.14 },
-    { zone: 'far', t: -0.44, off: 10.6, y: 15.0, section: 'home', tilt: -0.1 },
-    { zone: 'far', t: -0.10, off: 4.4, y: 7.2, section: 'home', tilt: 0.12 },
+    { zone: 'far', t: -0.34, off: 4.5, y: 7.4, section: 'home', tilt: -0.1 },
+    { zone: 'far', t: -0.02, off: 4.4, y: 7.2, section: 'home', tilt: 0.12 },
     { zone: 'cornerL', t: 0.52, off: 8.6, y: 12.8, section: 'home', tilt: 0.15 },
     { zone: 'endL', t: 0.32, off: 5.2, y: 8.2, section: 'home', tilt: 0.1 },
-    { zone: 'far', t: 0.16, off: 4.4, y: 7.2, section: 'away', tilt: -0.14 },
+    { zone: 'far', t: 0.05, off: 4.4, y: 7.2, section: 'away', tilt: -0.14 },
     { zone: 'far', t: 0.88, off: 4.6, y: 7.5, section: 'away', tilt: -0.12 },
     { zone: 'cornerR', t: 0.52, off: 8.6, y: 12.8, section: 'away', tilt: -0.15 },
     { zone: 'endR', t: 0.32, off: 5.2, y: 8.2, section: 'away', tilt: -0.1 },
