@@ -30,7 +30,7 @@ import {
   updateGoalCelebration,
 } from './goalCelebration.js';
 import { createCrowdAudio } from './crowdAudio.js';
-import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
+import { syncOverlayScreens } from './screens.js';
 import { applyShotScene, createRng, parseShotParams } from './shots.js';
 
 const glCanvas = document.getElementById('gl');
@@ -194,12 +194,7 @@ function render() {
 
   drawGoalCelebration(hudCtx, W, H, world.celebration);
   drawScoreboardHud(hudCtx, W, H, world, cam);
-
-  if (world.clock.phase === 'title') {
-    drawTitleScreen(hudCtx, W, H, world.time);
-  } else if (world.clock.phase === 'fulltime') {
-    drawFullTimeScreen(hudCtx, W, H, world);
-  }
+  syncOverlayScreens(world);
 }
 
 window.addEventListener('resize', fitCanvases);

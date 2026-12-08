@@ -1,205 +1,120 @@
-// Title screen and upper-middle Full-Time summary panel leaving pitch, goals, and players visible.
+// Crisp DOM Title screen and upper-middle Full-Time summary panel over the stadium stands.
 
 import { TEAMS } from './constants.js';
 import { getPossessionSplit } from './matchClock.js';
-import { drawFoxCrest, drawKiteCrest } from './scoreboardHud.js';
+import { FOX_CREST_SVG, KITE_CREST_SVG } from './scoreboardHud.js';
 
-export function drawTitleScreen(ctx, width, height, time) {
-  ctx.save();
-  // Subtle night vignette over pitch
-  const vig = ctx.createRadialGradient(width * 0.5, height * 0.45, width * 0.14, width * 0.5, height * 0.5, width * 0.65);
-  vig.addColorStop(0, 'rgba(5, 11, 22, 0.25)');
-  vig.addColorStop(1, 'rgba(4, 9, 18, 0.72)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, width, height);
+let screensDom = null;
 
-  const w = Math.min(540, width * 0.62);
-  const h = 304;
-  const x = (width - w) * 0.5;
-  const y = Math.max(82, (height - h) * 0.44);
+function ensureScreensDom() {
+  if (screensDom) return screensDom;
+  const ui = document.getElementById('ui');
+  if (!ui) return null;
 
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  ctx.shadowBlur = 28;
-  ctx.fillStyle = 'rgba(8, 16, 30, 0.9)';
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 16);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  const titleWrap = document.createElement('div');
+  titleWrap.className = 'hud-title-wrap hud-hidden';
+  titleWrap.innerHTML = `
+    <div class="hud-title-card">
+      <div class="hud-title-kicker">5-A-SIDE NIGHT STADIUM SOCCER · REAL-TIME 3D</div>
+      <div class="hud-title-main">FLOODLIGHT DERBY 3D</div>
+      <div class="hud-title-matchup">
+        <span class="hud-ft-team is-home">${KITE_CREST_SVG}${TEAMS.home.name}</span>
+        <span class="hud-title-vs">VS</span>
+        <span class="hud-ft-team is-away">${TEAMS.away.name}${FOX_CREST_SVG}</span>
+      </div>
+      <div class="hud-title-cta" data-el="cta">CLICK TO KICK OFF</div>
+      <div class="hud-title-controls">
+        WASD / Arrows: Move &nbsp;·&nbsp; Mouse: Aim &nbsp;·&nbsp; Left Click / Space: Pass<br>
+        Hold Right Click / K: Charge Shot &nbsp;·&nbsp; Shift: Sprint &nbsp;·&nbsp; E: Switch &nbsp;·&nbsp; Q: Tackle
+      </div>
+      <div class="hud-title-note">3-minute match (two 45-min halves) · You control Harbor Kites (Sky Blue)</div>
+    </div>`;
 
-  ctx.strokeStyle = 'rgba(124, 224, 255, 0.52)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const ftCard = document.createElement('div');
+  ftCard.className = 'hud-fulltime hud-hidden';
+  ftCard.innerHTML = `
+    <div class="hud-ft-head" data-el="head">FULL TIME</div>
+    <div class="hud-ft-score-row">
+      <span class="hud-ft-team is-home">${KITE_CREST_SVG}${TEAMS.home.short}</span>
+      <span class="hud-ft-score" data-el="score">0 - 0</span>
+      <span class="hud-ft-team is-away">${TEAMS.away.short}${FOX_CREST_SVG}</span>
+    </div>
+    <div class="hud-ft-stats">
+      ${statRowHtml('shots', 'SHOTS')}
+      ${statRowHtml('poss', 'POSSESSION')}
+      ${statRowHtml('passes', 'PASSES')}
+    </div>
+    <div class="hud-ft-cta">PRESS R OR CLICK TO PLAY AGAIN</div>`;
 
-  // League subtitle & main game logo
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('5-A-SIDE NIGHT STADIUM SOCCER · REAL-TIME 3D', width * 0.5, y + 30);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 42px system-ui, sans-serif';
-  ctx.fillText('FLOODLIGHT DERBY 3D', width * 0.5, y + 72);
-
-  // Team matchup strip
-  const midY = y + 126;
-  drawKiteCrest(ctx, width * 0.5 - 154, midY, 16);
-  ctx.fillStyle = TEAMS.home.accent;
-  ctx.font = '800 17px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(TEAMS.home.name, width * 0.5 - 130, midY + 1);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.font = '900 15px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('VS', width * 0.5 + 4, midY + 1);
-
-  drawFoxCrest(ctx, width * 0.5 + 162, midY, 16);
-  ctx.fillStyle = TEAMS.away.accent;
-  ctx.font = '800 17px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(TEAMS.away.name, width * 0.5 + 138, midY + 1);
-
-  // Pulsing Kick Off CTA button
-  const pulse = 0.94 + Math.sin(time * 4.5) * 0.06;
-  const bw = 270;
-  const bh = 44;
-  const bx = width * 0.5 - bw * 0.5;
-  const by = y + 166;
-  const btn = ctx.createLinearGradient(bx, by, bx + bw, by);
-  btn.addColorStop(0, '#1ea7fd');
-  btn.addColorStop(1, '#12c48b');
-  ctx.fillStyle = btn;
-  ctx.globalAlpha = pulse;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, 22);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  ctx.fillStyle = '#06111e';
-  ctx.font = '900 16px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('CLICK TO KICK OFF', width * 0.5, by + bh * 0.5 + 1);
-
-  // Controls guide
-  ctx.fillStyle = 'rgba(220, 238, 255, 0.86)';
-  ctx.font = '600 12.5px system-ui, sans-serif';
-  ctx.fillText('WASD / Arrows: Move   ·   Mouse: Aim   ·   Left Click / Space: Pass', width * 0.5, y + 236);
-  ctx.fillText('Hold Right Click / K: Charge Shot   ·   Shift: Sprint   ·   E: Switch   ·   Q: Tackle', width * 0.5, y + 258);
-
-  ctx.fillStyle = 'rgba(150, 185, 220, 0.72)';
-  ctx.font = '600 11.5px system-ui, sans-serif';
-  ctx.fillText('3-minute match (two 45-min halves)  ·  You control Harbor Kites (Sky Blue)', width * 0.5, y + 284);
-  ctx.restore();
+  ui.append(titleWrap, ftCard);
+  screensDom = {
+    titleWrap,
+    ctaEl: titleWrap.querySelector('[data-el="cta"]'),
+    ftCard,
+    headEl: ftCard.querySelector('[data-el="head"]'),
+    scoreEl: ftCard.querySelector('[data-el="score"]'),
+    shots: bindStat(ftCard, 'shots'),
+    poss: bindStat(ftCard, 'poss'),
+    passes: bindStat(ftCard, 'passes'),
+  };
+  return screensDom;
 }
 
-export function drawFullTimeScreen(ctx, width, height, world) {
-  const { clock, stats } = world;
-  const poss = getPossessionSplit(stats);
-
-  // Positioned cleanly in the upper-middle band (right of the top-left scoreboard, above pitch play)
-  // so both left & right goals, all players, ball, radar, and scoreboard remain unobstructed.
-  const w = Math.min(420, width * 0.35);
-  const h = 208;
-  const x = (width - w) * 0.5;
-  const y = 20;
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-  ctx.shadowBlur = 24;
-  ctx.fillStyle = 'rgba(7, 14, 27, 0.96)';
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 14);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = 'rgba(255, 213, 79, 0.68)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Result header
-  const { home, away } = clock.score;
-  const headline = home > away
-    ? 'FULL TIME  ·  HARBOR KITES WIN'
-    : away > home
-      ? 'FULL TIME  ·  EMBER FOXES WIN'
-      : 'FULL TIME  ·  DERBY DRAW';
-
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '900 13px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(headline, width * 0.5, y + 22);
-
-  // Score row with crests
-  const scoreY = y + 54;
-  drawKiteCrest(ctx, x + 52, scoreY, 13);
-  ctx.fillStyle = TEAMS.home.accent;
-  ctx.font = '800 16px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(TEAMS.home.short, x + 74, scoreY + 1);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 32px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`${home}  -  ${away}`, width * 0.5, scoreY + 1);
-
-  ctx.fillStyle = TEAMS.away.accent;
-  ctx.font = '800 16px system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(TEAMS.away.short, x + w - 74, scoreY + 1);
-  drawFoxCrest(ctx, x + w - 52, scoreY, 13);
-
-  // Divider
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(x + 24, y + 78);
-  ctx.lineTo(x + w - 24, y + 78);
-  ctx.stroke();
-
-  // Match stats rows
-  drawStatBar(ctx, x + 28, y + 96, w - 56, 'SHOTS', stats.homeShots, stats.awayShots, String(stats.homeShots), String(stats.awayShots));
-  drawStatBar(ctx, x + 28, y + 126, w - 56, 'POSSESSION', poss.home, poss.away, `${poss.home}%`, `${poss.away}%`);
-  drawStatBar(ctx, x + 28, y + 156, w - 56, 'PASSES', stats.homePasses, stats.awayPasses, String(stats.homePasses), String(stats.awayPasses));
-
-  // Replay prompt pill
-  ctx.fillStyle = 'rgba(30, 167, 253, 0.22)';
-  ctx.strokeStyle = 'rgba(124, 224, 255, 0.55)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.roundRect(width * 0.5 - 110, y + 180, 220, 26, 13);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#e8f6ff';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('PRESS R OR CLICK TO PLAY AGAIN', width * 0.5, y + 194);
-
-  ctx.restore();
+function statRowHtml(key, label) {
+  return `<div data-stat="${key}">
+    <div class="hud-stat-meta">
+      <span data-side="h">0</span>
+      <span class="hud-stat-label">${label}</span>
+      <span data-side="a">0</span>
+    </div>
+    <div class="hud-stat-bar">
+      <div class="hud-stat-home" data-bar="h" style="width:50%"></div>
+      <div class="hud-stat-away" data-bar="a" style="width:50%"></div>
+    </div>
+  </div>`;
 }
 
-function drawStatBar(ctx, x, y, w, label, homeVal, awayVal, homeTxt, awayTxt) {
+function bindStat(root, key) {
+  const row = root.querySelector(`[data-stat="${key}"]`);
+  return {
+    hTxt: row.querySelector('[data-side="h"]'),
+    aTxt: row.querySelector('[data-side="a"]'),
+    hBar: row.querySelector('[data-bar="h"]'),
+    aBar: row.querySelector('[data-bar="a"]'),
+  };
+}
+
+function setStat(row, homeVal, awayVal, hLabel, aLabel) {
   const total = Math.max(1, homeVal + awayVal);
-  const homeFrac = homeVal / total;
+  const hPct = Math.round((homeVal / total) * 100);
+  row.hTxt.textContent = hLabel;
+  row.aTxt.textContent = aLabel;
+  row.hBar.style.width = `${hPct}%`;
+  row.aBar.style.width = `${100 - hPct}%`;
+}
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 12px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(homeTxt, x, y);
-  ctx.textAlign = 'right';
-  ctx.fillText(awayTxt, x + w, y);
+export function syncOverlayScreens(world) {
+  const d = ensureScreensDom();
+  if (!d) return;
+  const phase = world.clock.phase;
+  d.titleWrap.classList.toggle('hud-hidden', phase !== 'title');
+  d.ftCard.classList.toggle('hud-hidden', phase !== 'fulltime');
 
-  ctx.fillStyle = 'rgba(205, 225, 245, 0.78)';
-  ctx.font = '700 10.5px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(label, x + w * 0.5, y);
-
-  const barY = y + 9;
-  const barH = 5;
-  ctx.fillStyle = TEAMS.home.primary;
-  ctx.fillRect(x, barY, w * homeFrac - 1, barH);
-  ctx.fillStyle = TEAMS.away.primary;
-  ctx.fillRect(x + w * homeFrac + 1, barY, w * (1 - homeFrac) - 1, barH);
+  if (phase === 'title') {
+    const pulse = 0.92 + Math.sin(world.time * 4.5) * 0.08;
+    d.ctaEl.style.opacity = pulse.toFixed(3);
+  } else if (phase === 'fulltime') {
+    const { home, away } = world.clock.score;
+    const { stats } = world;
+    const poss = getPossessionSplit(stats);
+    d.headEl.textContent = home > away
+      ? 'FULL TIME · HARBOR KITES WIN'
+      : away > home
+        ? 'FULL TIME · EMBER FOXES WIN'
+        : 'FULL TIME · DERBY DRAW';
+    d.scoreEl.textContent = `${home} - ${away}`;
+    setStat(d.shots, stats.homeShots, stats.awayShots, String(stats.homeShots), String(stats.awayShots));
+    setStat(d.poss, poss.home, poss.away, `${poss.home}%`, `${poss.away}%`);
+    setStat(d.passes, stats.homePasses, stats.awayPasses, String(stats.homePasses), String(stats.awayPasses));
+  }
 }
