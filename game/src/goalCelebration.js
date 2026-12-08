@@ -117,43 +117,29 @@ function syncParticlesMesh(cel) {
   if (cel.mesh.instanceColor) cel.mesh.instanceColor.needsUpdate = true;
 }
 
-export function drawGoalCelebration(ctx, width, _height, cel) {
-  if (!cel.active) return;
+let goalBannerDom = null;
 
+function ensureGoalBannerDom() {
+  if (goalBannerDom) return goalBannerDom;
+  const ui = document.getElementById('ui');
+  if (!ui) return null;
+  const el = document.createElement('div');
+  el.className = 'hud-goal-banner is-home hud-hidden';
+  el.innerHTML = `<div class="hud-goal-title">GOAL!</div><div class="hud-goal-sub" data-el="sub"></div>`;
+  ui.appendChild(el);
+  goalBannerDom = { el, subEl: el.querySelector('[data-el="sub"]') };
+  return goalBannerDom;
+}
+
+export function drawGoalCelebration(_ctx, _width, _height, cel) {
+  const b = ensureGoalBannerDom();
+  if (!b) return;
+  if (!cel.active) {
+    b.el.classList.add('hud-hidden');
+    return;
+  }
   const team = TEAMS[cel.teamId] || TEAMS.home;
-  const bw = Math.min(410, width * 0.36);
-  const bh = 84;
-  const bx = (width - bw) * 0.5;
-  const by = 18;
-
-  ctx.save();
-  ctx.shadowColor = team.primary;
-  ctx.shadowBlur = 26;
-  const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-  grad.addColorStop(0, '#0a2548');
-  grad.addColorStop(0.5, team.primary);
-  grad.addColorStop(1, '#0a2548');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, 13);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2.4;
-  ctx.stroke();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.68)';
-  ctx.lineWidth = 4.5;
-  ctx.font = '900 44px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.strokeText('GOAL!', width * 0.5, by + 33);
-  ctx.fillText('GOAL!', width * 0.5, by + 33);
-
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '800 14.5px system-ui, sans-serif';
-  ctx.fillText(`${team.name}  ·  #${cel.scorerNumber} ${cel.scorerName}`, width * 0.5, by + 66);
-  ctx.restore();
+  b.el.classList.remove('hud-hidden', 'is-home', 'is-away');
+  b.el.classList.add(cel.teamId === 'away' ? 'is-away' : 'is-home');
+  b.subEl.textContent = `${team.name}  ·  #${cel.scorerNumber} ${cel.scorerName}`;
 }
