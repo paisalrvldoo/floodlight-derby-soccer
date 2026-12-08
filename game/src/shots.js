@@ -39,6 +39,11 @@ function placePlayer(players, id, x, y, facing, extra = {}) {
   p.diveDir = extra.diveDir ?? 0;
   p.kickTimer = extra.kickTimer ?? 0;
   p.celebrate = extra.celebrate ?? 0;
+  p.sprinting = Boolean(extra.sprinting);
+  p.isPressing = Boolean(extra.isPressing);
+  p.pressTargetX = extra.pressTargetX ?? 0;
+  p.pressTargetY = extra.pressTargetY ?? 0;
+  p.runArrow = extra.runArrow ?? null;
 }
 
 function buildTrail(x0, y0, z0, x1, y1, z1, steps = 13, arcZ = 0) {
@@ -57,6 +62,8 @@ export function applyShotScene(world, cam, shotName, rng) {
   const { players, ball, clock, stats, celebration } = world;
   world.shotMode = true;
   world.powerShotChip = false;
+  world.passTargetId = null;
+  world.passLane = null;
   world.time = 4.2;
 
   if (shotName === 'cover') {
@@ -116,12 +123,12 @@ export function applyShotScene(world, cam, shotName, rng) {
 
     ball.ownerId = null;
     ball.inGoalSide = 1;
-    ball.x = 56.8;
-    ball.y = -2.0;
-    ball.z = 3.4;
+    ball.x = 58.6;
+    ball.y = -1.6;
+    ball.z = 3.2;
     ball.netBulgeRight = 1.0;
     ball.trailColor = '#ffd54f';
-    ball.trail = buildTrail(41.0, 2.8, 3.8, 56.8, -2.0, 3.4, 13, 0.75);
+    ball.trail = buildTrail(41.0, 2.8, 3.8, 58.6, -1.6, 3.2, 14, 0.75);
 
     const scorer = players.find((p) => p.id === 'home_9');
     triggerGoalCelebration(celebration, 'home', scorer, cam, 1, rng);
@@ -136,29 +143,41 @@ export function applyShotScene(world, cam, shotName, rng) {
     clock.realElapsed = matchTimeToReal(78, 40);
     world.controlledId = 'home_6';
     world.passTargetId = 'home_7';
-    world.aimAngle = -0.62;
+    world.passLane = { fromX: -15, fromY: 20, toX: 16, toY: -9, timer: 1.0 };
+    world.aimAngle = -0.75;
     world.shotCharge = 0;
 
     placePlayer(players, 'home_1', -48, 2, 0.05);
-    placePlayer(players, 'home_4', -27, -13, 0.25, { vx: 12, vy: 2, runPhase: 2.8 });
-    placePlayer(players, 'home_6', -14, 21, -0.62, { vx: 14, vy: -7, runPhase: 4.4, kickTimer: 0.12, stamina: 0.68 });
-    placePlayer(players, 'home_7', 18, -11, 0.15, { vx: 22, vy: -2, runPhase: 1.5, stamina: 0.74 });
-    placePlayer(players, 'home_9', 26, 20, -0.4, { vx: 19, vy: -6, runPhase: 3.7 });
+    placePlayer(players, 'home_4', -30, -14, 0.25, { vx: 12, vy: 2, runPhase: 2.8 });
+    placePlayer(players, 'home_6', -15, 20, -0.75, {
+      vx: 16, vy: -9, runPhase: 4.4, kickTimer: 0.14, stamina: 0.66, sprinting: true,
+    });
+    placePlayer(players, 'home_7', 16, -9, -0.18, {
+      vx: 25, vy: -4, runPhase: 1.5, stamina: 0.74, sprinting: true,
+      runArrow: { toX: 35, toY: -13.5, alpha: 0.88 },
+    });
+    placePlayer(players, 'home_9', 27, 20, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
 
     placePlayer(players, 'away_1', 48.5, -2.0, Math.PI);
-    placePlayer(players, 'away_3', 29, -5, 2.65, { vx: -12, vy: -4, runPhase: 2.3 });
-    placePlayer(players, 'away_5', 12, 22, 2.85, { vx: -14, vy: -2, runPhase: 5.0 });
-    placePlayer(players, 'away_8', -5, -2, 2.05, { vx: -15, vy: 9, runPhase: 1.1 });
-    placePlayer(players, 'away_11', -24, 9, 0.35, { vx: 11, vy: 3, runPhase: 3.9 });
+    placePlayer(players, 'away_3', 31, -1.5, 2.75, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_5', 14, 22, 2.85, { vx: -14, vy: -2, runPhase: 5.0 });
+    placePlayer(players, 'away_8', -7, 1.5, 1.98, {
+      vx: -11, vy: 16, runPhase: 1.1, stamina: 0.62,
+      isPressing: true, pressTargetX: -15, pressTargetY: 20,
+    });
+    placePlayer(players, 'away_11', -25, 10, 0.78, {
+      vx: 15, vy: 15, runPhase: 3.9, stamina: 0.56,
+      isPressing: true, pressTargetX: -15, pressTargetY: 20,
+    });
 
     ball.ownerId = null;
-    ball.x = 5.5;
-    ball.y = 2.5;
-    ball.z = 0.35;
+    ball.x = 4.2;
+    ball.y = 2.0;
+    ball.z = 0.4;
     ball.vx = 40;
-    ball.vy = -24;
+    ball.vy = -36;
     ball.trailColor = '#5ef2ff';
-    ball.trail = buildTrail(-12.2, 19.2, 0.15, 5.5, 2.5, 0.35, 14, 0.25);
+    ball.trail = buildTrail(-12.6, 17.8, 0.18, 4.2, 2.0, 0.4, 15, 0.28);
     return;
   }
 
