@@ -364,11 +364,11 @@ function createJerseyTexture(teamId, primary, secondary, number, isGk, isBack, m
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     ctx.fillRect(0, 36, 256, 12);
   } else if (teamId === 'home') {
-    ctx.fillRect(0, 0, 256, 38);
-    ctx.fillStyle = 'rgba(255,255,255,0.26)';
+    ctx.fillRect(0, 0, 256, 36);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
     if (!isBack) {
-      ctx.fillRect(0, 38, 62, 218);
-      ctx.fillRect(194, 38, 62, 218);
+      ctx.fillRect(0, 36, 44, 220);
+      ctx.fillRect(212, 36, 44, 220);
     } else {
       ctx.fillRect(0, 228, 256, 28);
     }
@@ -386,15 +386,15 @@ function createJerseyTexture(teamId, primary, secondary, number, isGk, isBack, m
   // Big, ultra-crisp shirt number on both front & back for thumbnail readability
   const numStr = String(number);
   const fontSize = isBack
-    ? (numStr.length > 1 ? 142 : 168)
-    : (numStr.length > 1 ? 116 : 138);
+    ? (numStr.length > 1 ? 148 : 174)
+    : (numStr.length > 1 ? 124 : 148);
   ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = isBack ? 24 : 20;
-  ctx.strokeStyle = 'rgba(6, 12, 22, 0.94)';
-  const numY = isBack ? 142 : 148;
+  ctx.lineWidth = isBack ? 30 : 26;
+  ctx.strokeStyle = 'rgba(5, 11, 22, 0.98)';
+  const numY = isBack ? 142 : 146;
   ctx.strokeText(numStr, 128, numY);
   ctx.fillStyle = '#ffffff';
   ctx.fillText(numStr, 128, numY);

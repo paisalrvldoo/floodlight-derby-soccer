@@ -87,7 +87,7 @@ export function syncBall3D(ball3d, ball) {
       bead.position.set(pt.x, BALL_VIS_R * 0.9 + pt.z, pt.y);
       bead.scale.setScalar(rad);
       bead.material.color.copy(color);
-      bead.material.opacity = t * 0.62;
+      bead.material.opacity = t * 0.78;
     } else {
       bead.visible = false;
     }

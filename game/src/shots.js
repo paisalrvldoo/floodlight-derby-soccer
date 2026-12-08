@@ -102,15 +102,15 @@ export function applyShotScene(world, cam, shotName, rng) {
 
     placePlayer(players, 'home_1', -47, 1, 0.05, { celebrate: 1, runPhase: 1.3 });
     placePlayer(players, 'home_4', -18, -11, 0.35, { vx: 15, vy: 6, celebrate: 1, runPhase: 2.2 });
-    placePlayer(players, 'home_6', 2, 22, -0.18, { vx: 20, vy: -3, celebrate: 1, runPhase: 3.1 });
-    placePlayer(players, 'home_7', 14, -6, 0.72, { vx: 18, vy: 12, celebrate: 1, runPhase: 0.7 });
-    placePlayer(players, 'home_9', 24, 18.5, 2.35, { vx: -12, vy: 8, celebrate: 1, runPhase: 1.8, stamina: 0.68 });
+    placePlayer(players, 'home_6', 0, 21.5, -0.1, { vx: 20, vy: -3, celebrate: 1, runPhase: 3.1 });
+    placePlayer(players, 'home_7', 13, -7, 0.72, { vx: 18, vy: 12, celebrate: 1, runPhase: 0.7 });
+    placePlayer(players, 'home_9', 21, 18.5, 2.05, { vx: -12, vy: 8, celebrate: 1, runPhase: 1.8, stamina: 0.68 });
 
     placePlayer(players, 'away_1', 47.5, 4.8, Math.PI, { diveTimer: 0.3, diveDir: -1 });
-    placePlayer(players, 'away_3', 36, -11, 0.15, { vx: 0 });
-    placePlayer(players, 'away_5', 29, 23, -1.1, { vx: 0 });
-    placePlayer(players, 'away_8', -3, 2, 0.1, { vx: 0 });
-    placePlayer(players, 'away_11', -25, 19, 0.1, { vx: 0 });
+    placePlayer(players, 'away_3', 35, -13, 0.15, { vx: 0 });
+    placePlayer(players, 'away_5', 36, 21.5, -1.65, { vx: 0 });
+    placePlayer(players, 'away_8', -4, 1, 0.1, { vx: 0 });
+    placePlayer(players, 'away_11', -26, 19, 0.1, { vx: 0 });
 
     ball.ownerId = null;
     ball.inGoalSide = 1;

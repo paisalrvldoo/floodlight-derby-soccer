@@ -68,24 +68,24 @@ function buildStands(group) {
   farWall.position.set(0, 1.0, -38.8);
   group.add(farWall);
 
-  // Sleek far main stand (4 dense rising tiers along -Z for slim top stadium band)
+  // Sleek far main stand (4 dense rising tiers along -Z, wide enough to meet end stands cleanly)
   for (let t = 0; t < 4; t++) {
     const h = 1.9 + t * 2.05;
     const z = -41.0 - t * 3.1;
-    const tier = new THREE.Mesh(new THREE.BoxGeometry(136, h, 3.2), t % 2 === 0 ? concreteMat : stepMat);
+    const tier = new THREE.Mesh(new THREE.BoxGeometry(162, h, 3.2), t % 2 === 0 ? concreteMat : stepMat);
     tier.position.set(0, h * 0.5, z);
     tier.receiveShadow = true;
     group.add(tier);
   }
 
   // Far stand canopy roof + stadium LED ribbon accent
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(140, 1.1, 13), roofMat);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(164, 1.1, 13), roofMat);
   roof.position.set(0, 13.0, -49.5);
   roof.rotation.x = 0.08;
   group.add(roof);
 
   const ribbon = new THREE.Mesh(
-    new THREE.BoxGeometry(138, 0.65, 0.6),
+    new THREE.BoxGeometry(162, 0.65, 0.6),
     new THREE.MeshBasicMaterial({ color: 0x4fd0ff }),
   );
   ribbon.position.set(0, 12.2, -43.2);
@@ -96,16 +96,16 @@ function buildStands(group) {
     for (let t = 0; t < 4; t++) {
       const h = 1.8 + t * 1.95;
       const x = s * (65.5 + t * 3.1);
-      const tier = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 76), t % 2 === 0 ? concreteMat : stepMat);
-      tier.position.set(x, h * 0.5, -2);
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 92), t % 2 === 0 ? concreteMat : stepMat);
+      tier.position.set(x, h * 0.5, -8);
       tier.receiveShadow = true;
       group.add(tier);
     }
     const accent = new THREE.Mesh(
-      new THREE.BoxGeometry(0.6, 0.85, 74),
+      new THREE.BoxGeometry(0.6, 0.85, 86),
       new THREE.MeshBasicMaterial({ color: s < 0 ? 0x1ea7fd : 0xff6422 }),
     );
-    accent.position.set(s * 64.0, 2.2, -2);
+    accent.position.set(s * 64.0, 2.2, -6);
     group.add(accent);
   }
 }
@@ -167,8 +167,8 @@ function buildFloodlights(group) {
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffef4 });
 
   const towers = [
-    [-54, -43, 14.5],
-    [54, -43, 14.5],
+    [-55, -42, 12.4],
+    [55, -42, 12.4],
     [-68, 38, 28],
     [68, 38, 28],
   ];
@@ -234,11 +234,11 @@ function buildCrowd(group, rng) {
     colors.push(palette[Math.floor(rng() * palette.length)]);
   };
 
-  // Far stand spectators (4 dense rows matching slim stand)
+  // Far stand spectators (4 dense rows matching full-width stand)
   for (let t = 0; t < 4; t++) {
     const y = 2.45 + t * 2.05;
     const z = -41.0 - t * 3.1;
-    for (let x = -64; x <= 64; x += 1.85) {
+    for (let x = -74; x <= 74; x += 1.85) {
       if (rng() < 0.08) continue;
       const pal = x < -8 ? homeCols : x > 8 ? awayCols : mixCols;
       pushFan(x + (rng() - 0.5) * 0.5, y, z + (rng() - 0.5) * 0.4, 0, pal);
