@@ -40,7 +40,12 @@ function ensureHudDom() {
 
   const overhead = document.createElement('div');
   overhead.className = 'hud-overhead hud-hidden';
-  overhead.innerHTML = `<div class="hud-overhead-pill" data-el="tag"></div><div class="hud-overhead-arrow"></div>`;
+  overhead.innerHTML = `
+    <div class="hud-overhead-pill" data-el="tag"></div>
+    <div class="hud-overhead-stam" data-el="miniStamWrap">
+      <div class="hud-overhead-stam-fill" data-el="miniStam"></div>
+    </div>
+    <div class="hud-overhead-arrow"></div>`;
 
   const powerChip = document.createElement('div');
   powerChip.className = 'hud-power-chip hud-hidden';
@@ -77,6 +82,8 @@ function ensureHudDom() {
     clockEl: scorebar.querySelector('[data-el="clock"]'),
     overhead,
     tagEl: overhead.querySelector('[data-el="tag"]'),
+    miniStamWrap: overhead.querySelector('[data-el="miniStamWrap"]'),
+    miniStamEl: overhead.querySelector('[data-el="miniStam"]'),
     powerChip,
     meters,
     numEl: meters.querySelector('[data-el="num"]'),
@@ -110,6 +117,14 @@ export function drawScoreboardHud(ctx, width, height, world, cam) {
         h.overhead.style.top = `${Math.round(top.y - 4)}px`;
         h.tagEl.textContent = `#${active.number} ${active.name}`;
         h.overhead.classList.toggle('is-charging', shotCharge > 0.04);
+        h.overhead.classList.toggle('is-sprinting', Boolean(active.sprinting));
+        const showMiniStam = clock.phase === 'playing';
+        h.miniStamWrap.classList.toggle('hud-hidden', !showMiniStam);
+        if (showMiniStam) {
+          const pct = Math.round(Math.max(0, Math.min(1, active.stamina)) * 100);
+          h.miniStamEl.style.width = `${pct}%`;
+          h.miniStamEl.classList.toggle('is-low', active.stamina <= 0.35);
+        }
       } else {
         h.overhead.classList.add('hud-hidden');
       }
@@ -144,9 +159,45 @@ export function drawScoreboardHud(ctx, width, height, world, cam) {
     }
   }
 
+  if (clock.phase === 'playing' && cam) {
+    drawSprintStaminaBars(ctx, world, cam);
+  }
   if (clock.phase !== 'title') {
     drawMiniRadar(ctx, width, height, world);
   }
+}
+
+function drawSprintStaminaBars(ctx, world, cam) {
+  ctx.save();
+  for (const p of world.players) {
+    if (!p.sprinting || p.id === world.controlledId) continue;
+    const top = worldToScreen(cam, p.x, p.y, 12.6);
+    if (!top.visible) continue;
+    const bw = 48;
+    const bh = 7;
+    const bx = Math.round(top.x - bw * 0.5);
+    const by = Math.round(top.y - bh - 4);
+    const pct = Math.max(0, Math.min(1, p.stamina));
+
+    ctx.fillStyle = 'rgba(6, 15, 28, 0.90)';
+    ctx.strokeStyle = p.team === 'home' ? 'rgba(94, 242, 255, 0.85)' : 'rgba(255, 130, 82, 0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 2.5);
+    ctx.fill();
+
+    ctx.fillStyle = pct <= 0.35 ? '#ff6b4a' : '#2be68b';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, Math.max(3, Math.round(bw * pct)), bh, 2.5);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawMiniRadar(ctx, width, height, world) {

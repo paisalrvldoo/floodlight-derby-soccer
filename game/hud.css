@@ -56,6 +56,16 @@
   white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
 }
 .hud-overhead.is-charging .hud-overhead-pill { border-color: #ffd54f; color: #fff8d6; }
+.hud-overhead-stam {
+  width: 64px; height: 6px; padding: 1px; border-radius: 4px;
+  background: rgba(6, 15, 28, 0.92); border: 1.2px solid rgba(94, 242, 255, 0.72);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); overflow: hidden;
+}
+.hud-overhead.is-sprinting .hud-overhead-stam {
+  border-color: #2be68b; box-shadow: 0 0 8px rgba(43, 230, 139, 0.55), 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+.hud-overhead-stam-fill { height: 100%; border-radius: 2px; background: #2be68b; }
+.hud-overhead-stam-fill.is-low { background: #ff6b4a; }
 .hud-overhead-arrow {
   width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
   border-top: 8px solid #5ef2ff; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
