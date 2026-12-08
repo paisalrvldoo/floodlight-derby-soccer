@@ -90,27 +90,37 @@ export function syncBall3D(ball3d, ball) {
 
   const len = Math.min(MAX_TRAIL, ball.trail.length);
   const color = new THREE.Color(ball.trailColor || '#7ce0ff');
-  const coreColor = color.clone().lerp(new THREE.Color(0xffffff), 0.45);
+  const coreColor = color.clone().lerp(new THREE.Color(0xffffff), 0.35);
+  const bx = ball.x;
+  const by = BALL_VIS_R + ball.z;
+  const bz = ball.y;
   for (let i = 0; i < MAX_TRAIL; i++) {
     const bead = ball3d.trailBeads[i];
     const halo = ball3d.trailHalos[i];
     if (i < len) {
       const pt = ball.trail[ball.trail.length - len + i];
+      const py = BALL_VIS_R * 0.96 + pt.z;
+      const distToBall = Math.hypot(pt.x - bx, py - by, pt.y - bz);
+      // Stop trail cleanly behind the ball so its pentagon pattern is never washed out
+      if (distToBall < BALL_VIS_R * 1.15) {
+        bead.visible = false;
+        halo.visible = false;
+        continue;
+      }
       const t = (i + 1) / (len + 1);
-      const rad = BALL_VIS_R * (0.24 + t * 0.62);
-      const py = BALL_VIS_R * 0.92 + pt.z;
+      const rad = BALL_VIS_R * (0.18 + t * 0.42);
 
       bead.visible = true;
       bead.position.set(pt.x, py, pt.y);
       bead.scale.setScalar(rad);
-      bead.material.color.copy(t > 0.55 ? coreColor : color);
-      bead.material.opacity = 0.16 + t * 0.78;
+      bead.material.color.copy(t > 0.65 ? coreColor : color);
+      bead.material.opacity = 0.14 + t * 0.54;
 
       halo.visible = true;
       halo.position.set(pt.x, py, pt.y);
-      halo.scale.setScalar(rad * 1.62);
+      halo.scale.setScalar(rad * 1.48);
       halo.material.color.copy(color);
-      halo.material.opacity = t * 0.34;
+      halo.material.opacity = t * 0.18;
     } else {
       bead.visible = false;
       halo.visible = false;

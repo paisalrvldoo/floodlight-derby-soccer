@@ -51,9 +51,9 @@ export function updateStadium3D(stadium, time, celebration) {
     const pulse = Math.sin(time * f.speed + f.phase);
     const thresh = flashBoost > 0.1 ? 0.36 : 0.72;
     const on = pulse > thresh ? (pulse - thresh) / (1 - thresh) : 0;
-    const sc = on * (3.2 + flashBoost * 3.8);
+    const sc = on * (2.5 + flashBoost * 2.8);
     f.sprite.scale.set(sc, sc, 1);
-    f.sprite.material.opacity = on * (0.78 + excited * 0.22);
+    f.sprite.material.opacity = on * (0.85 + excited * 0.15);
   }
 }
 
@@ -270,10 +270,10 @@ function buildFloodlights(group) {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: 0.96,
+      opacity: 0.86,
     }));
     sp.position.set(tx * 0.96, th, tz * 0.96);
-    sp.scale.set(32, 32, 1);
+    sp.scale.set(23, 23, 1);
     group.add(sp);
     sprites.push(sp);
   }

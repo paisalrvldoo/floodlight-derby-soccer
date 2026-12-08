@@ -75,7 +75,7 @@ export function applyShotScene(world, cam, shotName, rng) {
     placePlayer(players, 'home_7', 13, -15, 0.42, { vx: 17, vy: 5, runPhase: 4.1 });
     placePlayer(players, 'home_9', 18.5, 11.8, -0.44, { vx: 16, vy: -5, runPhase: 5.2, kickTimer: 0.24, stamina: 0.78 });
 
-    placePlayer(players, 'away_1', 47.6, 2.6, Math.PI, { diveTimer: 0.44, diveDir: -1 });
+    placePlayer(players, 'away_1', 47.4, 1.8, Math.PI, { diveTimer: 0.44, diveDir: -1 });
     placePlayer(players, 'away_3', 29.5, -12.5, 2.35, { vx: -10, vy: 6, runPhase: 2.1 });
     placePlayer(players, 'away_5', 11.5, 21.8, -0.45, { vx: 13, vy: -8, runPhase: 0.9 });
     placePlayer(players, 'away_8', 0, -4, 0.2, { vx: 12, vy: 2, runPhase: 3.4 });
@@ -116,12 +116,12 @@ export function applyShotScene(world, cam, shotName, rng) {
 
     ball.ownerId = null;
     ball.inGoalSide = 1;
-    ball.x = 57.8;
-    ball.y = -2.5;
-    ball.z = 3.2;
+    ball.x = 56.8;
+    ball.y = -2.0;
+    ball.z = 3.4;
     ball.netBulgeRight = 1.0;
     ball.trailColor = '#ffd54f';
-    ball.trail = buildTrail(41.0, 2.8, 3.8, 57.8, -2.5, 3.2, 13, 0.75);
+    ball.trail = buildTrail(41.0, 2.8, 3.8, 56.8, -2.0, 3.4, 13, 0.75);
 
     const scorer = players.find((p) => p.id === 'home_9');
     triggerGoalCelebration(celebration, 'home', scorer, cam, 1, rng);

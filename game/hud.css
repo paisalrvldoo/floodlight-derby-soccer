@@ -8,30 +8,30 @@
 
 /* Top-left broadcast scoreboard + match clock (~1.3x bold broadcast scale, compact) */
 .hud-scorebar {
-  position: absolute; top: 12px; left: 14px; display: flex; align-items: stretch; height: 58px;
+  position: absolute; top: 12px; left: 12px; display: flex; align-items: stretch; height: 56px;
   border-radius: 11px; background: rgba(6, 13, 26, 0.96); overflow: hidden;
   border: 2px solid rgba(212, 236, 255, 0.48); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
 }
-.hud-score-main { display: flex; align-items: center; gap: 9px; padding-right: 11px; }
-.hud-chip { width: 11px; align-self: stretch; flex-shrink: 0; }
+.hud-score-main { display: flex; align-items: center; gap: 7px; padding-right: 9px; }
+.hud-chip { width: 10px; align-self: stretch; flex-shrink: 0; }
 .hud-chip-home { background: #24baff; }
 .hud-chip-away { background: #ff6b22; }
-.hud-crest { width: 25px; height: 25px; flex-shrink: 0; display: block; }
-.hud-team-short { font-size: 20px; font-weight: 900; letter-spacing: 0.4px; color: #f2f9ff; }
+.hud-crest { width: 24px; height: 24px; flex-shrink: 0; display: block; }
+.hud-team-short { font-size: 19px; font-weight: 900; letter-spacing: 0.3px; color: #f2f9ff; }
 .hud-score-num {
-  font-size: 33px; font-weight: 900; padding: 0 7px; letter-spacing: 1px; line-height: 1;
+  font-size: 32px; font-weight: 900; padding: 0 5px; letter-spacing: 0.8px; line-height: 1;
   font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
 }
 .hud-clock-box {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-width: 110px; padding: 0 13px; background: rgba(16, 31, 56, 0.98);
+  min-width: 98px; padding: 0 11px; background: rgba(16, 31, 56, 0.98);
   border-left: 1.5px solid rgba(255, 255, 255, 0.16);
 }
-.hud-half { font-size: 12px; font-weight: 900; letter-spacing: 0.9px; color: #7ce0ff; line-height: 1.1; }
+.hud-half { font-size: 11.5px; font-weight: 900; letter-spacing: 0.8px; color: #7ce0ff; line-height: 1.1; }
 .hud-half.is-ft { color: #ffd54f; }
 .hud-clock {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 23px; font-weight: 900; line-height: 1.12; font-variant-numeric: tabular-nums;
+  font-size: 22px; font-weight: 900; line-height: 1.12; font-variant-numeric: tabular-nums;
 }
 
 /* Compact broadcast "POWER SHOT" callout chip near airborne power shots */
@@ -106,7 +106,7 @@
 /* Top-centre GOAL! celebration banner */
 .hud-goal-banner {
   position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-  min-width: 360px; padding: 7px 26px 9px; border-radius: 13px; border: 2.2px solid #fff;
+  min-width: 316px; padding: 7px 22px 9px; border-radius: 13px; border: 2.2px solid #fff;
   text-align: center; box-shadow: 0 6px 26px rgba(30, 167, 253, 0.65), 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 .hud-goal-banner.is-home { background: linear-gradient(135deg, #09254a 0%, #1ea7fd 50%, #09254a 100%); }
@@ -126,7 +126,7 @@
 /* Upper-middle compact Full-Time panel (sits cleanly over far stands above pitch play) */
 .hud-fulltime {
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-  width: 388px; padding: 9px 18px 10px; border-radius: 13px;
+  width: 368px; padding: 8px 16px 9px; border-radius: 13px;
   background: rgba(7, 14, 27, 0.96); border: 2px solid rgba(255, 213, 79, 0.78);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.78); text-align: center;
 }
