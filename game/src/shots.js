@@ -143,23 +143,23 @@ export function applyShotScene(world, cam, shotName, rng) {
     clock.realElapsed = matchTimeToReal(78, 40);
     world.controlledId = 'home_6';
     world.passTargetId = 'home_7';
-    world.passLane = { fromX: -15, fromY: 20, toX: 16, toY: -9, timer: 1.0 };
-    world.aimAngle = -0.75;
+    world.passLane = { fromX: -15, fromY: 20, toX: 16, toY: -11, timer: 1.0 };
+    world.aimAngle = -0.78;
     world.shotCharge = 0;
 
     placePlayer(players, 'home_1', -48, 2, 0.05);
     placePlayer(players, 'home_4', -30, -14, 0.25, { vx: 12, vy: 2, runPhase: 2.8 });
-    placePlayer(players, 'home_6', -15, 20, -0.75, {
+    placePlayer(players, 'home_6', -15, 20, -0.78, {
       vx: 16, vy: -9, runPhase: 4.4, kickTimer: 0.14, stamina: 0.66, sprinting: true,
     });
-    placePlayer(players, 'home_7', 16, -9, -0.18, {
-      vx: 25, vy: -4, runPhase: 1.5, stamina: 0.74, sprinting: true,
-      runArrow: { toX: 35, toY: -13.5, alpha: 0.88 },
+    placePlayer(players, 'home_7', 16, -11, -0.26, {
+      vx: 25, vy: -6, runPhase: 1.5, stamina: 0.74, sprinting: true,
+      runArrow: { toX: 37, toY: -17.5, alpha: 0.92 },
     });
     placePlayer(players, 'home_9', 27, 20, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
 
     placePlayer(players, 'away_1', 48.5, -2.0, Math.PI);
-    placePlayer(players, 'away_3', 31, -1.5, 2.75, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_3', 31, 4.5, 2.95, { vx: -12, vy: -4, runPhase: 2.3 });
     placePlayer(players, 'away_5', 14, 22, 2.85, { vx: -14, vy: -2, runPhase: 5.0 });
     placePlayer(players, 'away_8', -7, 1.5, 1.98, {
       vx: -11, vy: 16, runPhase: 1.1, stamina: 0.62,
@@ -171,13 +171,13 @@ export function applyShotScene(world, cam, shotName, rng) {
     });
 
     ball.ownerId = null;
-    ball.x = 4.2;
-    ball.y = 2.0;
+    ball.x = 3.8;
+    ball.y = 1.2;
     ball.z = 0.4;
     ball.vx = 40;
-    ball.vy = -36;
+    ball.vy = -38;
     ball.trailColor = '#5ef2ff';
-    ball.trail = buildTrail(-12.6, 17.8, 0.18, 4.2, 2.0, 0.4, 15, 0.28);
+    ball.trail = buildTrail(-12.6, 17.6, 0.18, 3.8, 1.2, 0.4, 15, 0.28);
     return;
   }
 

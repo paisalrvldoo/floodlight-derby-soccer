@@ -92,27 +92,27 @@ export function createPressureArcTexture(maxAniso) {
 
   // Front-facing crimson pressure arc around pressing defender (+X is toward carrier)
   ctx.shadowColor = '#ff1c30';
-  ctx.shadowBlur = 20;
-  ctx.strokeStyle = '#ff2838';
-  ctx.lineWidth = 26;
+  ctx.shadowBlur = 22;
+  ctx.strokeStyle = '#ff2034';
+  ctx.lineWidth = 28;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(cx, cy, 150, -1.1, 1.1);
+  ctx.arc(cx, cy, 162, -1.08, 1.08);
   ctx.stroke();
 
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = '#ff9d92';
-  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#ffaba0';
+  ctx.lineWidth = 9;
   ctx.beginPath();
-  ctx.arc(cx, cy, 150, -0.98, 0.98);
+  ctx.arc(cx, cy, 162, -0.96, 0.96);
   ctx.stroke();
 
   // Two crisp red pressure chevrons aimed at the ball carrier
   const drawChev = (xTip, halfH, w, lw, col) => {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(28, 4, 8, 0.78)';
-    ctx.lineWidth = lw + 9;
+    ctx.strokeStyle = 'rgba(28, 4, 8, 0.82)';
+    ctx.lineWidth = lw + 10;
     ctx.beginPath();
     ctx.moveTo(xTip - w, cy - halfH);
     ctx.lineTo(xTip, cy);
@@ -122,8 +122,8 @@ export function createPressureArcTexture(maxAniso) {
     ctx.lineWidth = lw;
     ctx.stroke();
   };
-  drawChev(454, 50, 38, 18, '#ff2d3e');
-  drawChev(494, 40, 30, 15, '#ff7d6e');
+  drawChev(456, 54, 42, 20, '#ff2638');
+  drawChev(498, 44, 34, 17, '#ff7d6e');
   return makeTex(cv, maxAniso);
 }
 
@@ -132,24 +132,24 @@ export function createDashedRunTexture(maxAniso) {
   cv.width = 512;
   cv.height = 128;
   const ctx = cv.getContext('2d');
-  ctx.shadowColor = 'rgba(120, 236, 255, 0.9)';
-  ctx.shadowBlur = 12;
-  ctx.strokeStyle = 'rgba(232, 252, 255, 0.94)';
-  ctx.lineWidth = 14;
+  ctx.shadowColor = 'rgba(95, 232, 255, 0.95)';
+  ctx.shadowBlur = 14;
+  ctx.strokeStyle = 'rgba(235, 253, 255, 0.96)';
+  ctx.lineWidth = 21;
   ctx.lineCap = 'round';
-  ctx.setLineDash([42, 28]);
+  ctx.setLineDash([46, 30]);
   ctx.beginPath();
   ctx.moveTo(16, 64);
-  ctx.lineTo(436, 64);
+  ctx.lineTo(412, 64);
   ctx.stroke();
 
   ctx.setLineDash([]);
-  ctx.lineWidth = 15;
+  ctx.lineWidth = 21;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(414, 24);
+  ctx.moveTo(400, 18);
   ctx.lineTo(486, 64);
-  ctx.lineTo(414, 104);
+  ctx.lineTo(400, 110);
   ctx.stroke();
   return makeTex(cv, maxAniso);
 }

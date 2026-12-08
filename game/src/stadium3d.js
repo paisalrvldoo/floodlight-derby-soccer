@@ -104,11 +104,11 @@ export function updateStadium3D(stadium, time, celebration) {
   for (let i = 0; i < flashes.length; i++) {
     const f = flashes[i];
     const pulse = Math.sin(time * f.speed + f.phase);
-    const thresh = flashBoost > 0.1 ? 0.18 : 0.78;
+    const thresh = flashBoost > 0.1 ? 0.02 : 0.78;
     const on = pulse > thresh ? (pulse - thresh) / (1 - thresh) : 0;
-    const sc = on * (flashBoost > 0.1 ? 3.2 + flashBoost * 4.4 : 2.3);
+    const sc = on * (flashBoost > 0.1 ? 4.2 + flashBoost * 5.2 : 2.3);
     f.sprite.scale.set(sc, sc, 1);
-    f.sprite.material.opacity = on * (0.88 + excited * 0.12);
+    f.sprite.material.opacity = on * (flashBoost > 0.1 ? 1.0 : 0.88 + excited * 0.12);
   }
 }
 

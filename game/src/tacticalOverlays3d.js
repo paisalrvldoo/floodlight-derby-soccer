@@ -121,8 +121,8 @@ function updatePassLane(lane, world, playing) {
     return;
   }
 
-  const startOff = 3.2;
-  const endOff = 3.6;
+  const startOff = 3.5;
+  const endOff = 5.4;
   const span = Math.max(2, fullDist - startOff - endOff);
   const angle = Math.atan2(dy, dx);
   lane.group.visible = true;
@@ -130,10 +130,10 @@ function updatePassLane(lane, world, playing) {
   lane.group.rotation.y = -angle;
 
   const fade = world.passLane && !world.shotMode ? Math.min(1, world.passLane.timer / 0.35) : 1;
-  lane.beam.scale.set(span, 1, 3.4);
-  lane.beam.material.opacity = 0.86 * fade;
-  lane.head.position.set(span + 0.3, 0.13, 0);
-  lane.head.material.opacity = 0.95 * fade;
+  lane.beam.scale.set(span, 1, 3.8);
+  lane.beam.material.opacity = 0.9 * fade;
+  lane.head.position.set(span + 0.4, 0.13, 0);
+  lane.head.material.opacity = 0.98 * fade;
 
   const phase = world.shotMode ? 0.55 : (world.time * 1.45) % 1;
   for (let i = 0; i < lane.chevrons.length; i++) {
@@ -146,7 +146,7 @@ function updatePassLane(lane, world, playing) {
 
 function buildPresserPool(group, maxAniso) {
   const tex = createPressureArcTexture(maxAniso);
-  const geo = new THREE.PlaneGeometry(11.6, 11.6);
+  const geo = new THREE.PlaneGeometry(13.2, 13.2);
   geo.rotateX(-Math.PI / 2);
   const pool = [];
   for (let i = 0; i < MAX_PRESSERS; i++) {
@@ -208,14 +208,14 @@ function updateRunArrows(pool, world, playing) {
       const dy = p.runArrow.toY - p.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 5.5) continue;
-      const startOff = 3.2;
-      const len = Math.max(4, Math.min(20, dist - startOff));
+      const startOff = 3.6;
+      const len = Math.max(5, Math.min(22, dist - startOff));
       const mesh = pool[idx++];
       mesh.visible = true;
       mesh.position.set(p.x + (dx / dist) * startOff, 0.105, p.y + (dy / dist) * startOff);
       mesh.rotation.y = -Math.atan2(dy, dx);
-      mesh.scale.set(len, 1, 3.1);
-      mesh.material.opacity = p.runArrow.alpha ?? 0.82;
+      mesh.scale.set(len, 1, 4.1);
+      mesh.material.opacity = p.runArrow.alpha ?? 0.88;
     }
   }
   for (let i = idx; i < pool.length; i++) pool[i].visible = false;

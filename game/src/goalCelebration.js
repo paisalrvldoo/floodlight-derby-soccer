@@ -48,13 +48,13 @@ export function triggerGoalCelebration(cel, teamId, scorer, _cam, goalSide, rng)
     const horiz = isGoalBurst ? 7 + rng() * 17 : 2 + rng() * 6;
     const p = {
       x: isGoalBurst
-        ? gx + goalSide * 2.5 + (rng() - 0.5) * 9
+        ? gx + goalSide * 3.8 + (rng() - 0.5) * 9
         : isHomeStand
           ? -66 + rng() * 70
           : (rng() - 0.5) * 116,
-      y: isGoalBurst ? 6.5 + rng() * 7 : 14 + rng() * 14,
+      y: isGoalBurst ? 9.5 + rng() * 8 : 14 + rng() * 14,
       z: isGoalBurst
-        ? (rng() - 0.5) * 20
+        ? (rng() > 0.5 ? 1 : -1) * (5 + rng() * 12)
         : isHomeStand
           ? -46 + rng() * 18
           : -34 + rng() * 38,
