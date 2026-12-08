@@ -66,39 +66,61 @@ function createPitchTexture(maxAniso) {
   const sx = (dx) => (dx / APRON_W) * W;
   const sy = (dy) => (dy / APRON_H) * H;
 
-  // Rich stadium perimeter turf apron
-  ctx.fillStyle = '#13572a';
+  // Rich dark stadium perimeter turf apron
+  ctx.fillStyle = '#093d1b';
   ctx.fillRect(0, 0, W, H);
 
-  // Playable pitch mowed vertical stripes (12 alternating vibrant greens)
+  // Playable pitch mowed vertical stripes (12 deep saturated stadium greens with clear contrast)
   const stripes = 12;
   const stripeW = (PITCH.halfW * 2) / stripes;
   for (let i = 0; i < stripes; i++) {
     const x0 = -PITCH.halfW + i * stripeW;
-    ctx.fillStyle = i % 2 === 0 ? '#1d8a3f' : '#2aa650';
+    ctx.fillStyle = i % 2 === 0 ? '#0d6327' : '#1b8a3b';
     ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1.5, sy(PITCH.halfH * 2));
   }
 
-  // Subtle horizontal cross-cut mow sheen
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-  const rows = 6;
+  // Subtle checker + diagonal cross-cut mow pattern inside the pitch
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(wx(-PITCH.halfW), wy(-PITCH.halfH), sx(PITCH.halfW * 2), sy(PITCH.halfH * 2));
+  ctx.clip();
+
+  const rows = 8;
   const rowH = (PITCH.halfH * 2) / rows;
-  for (let r = 0; r < rows; r += 2) {
-    ctx.fillRect(wx(-PITCH.halfW), wy(-PITCH.halfH + r * rowH), sx(PITCH.halfW * 2), sy(rowH));
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < stripes; i++) {
+      if ((r + i) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+      } else {
+        ctx.fillStyle = 'rgba(0, 18, 6, 0.055)';
+      }
+      ctx.fillRect(wx(-PITCH.halfW + i * stripeW), wy(-PITCH.halfH + r * rowH), sx(stripeW) + 1, sy(rowH) + 1);
+    }
   }
 
-  // Warm overhead floodlight pool across the playing surface
-  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.06, W * 0.5, H * 0.5, W * 0.46);
-  pool.addColorStop(0, 'rgba(232, 255, 214, 0.16)');
-  pool.addColorStop(0.65, 'rgba(185, 244, 200, 0.05)');
-  pool.addColorStop(1, 'rgba(0, 14, 24, 0.26)');
+  // Faint diagonal mower pass lines for broadcast turf texture
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.024)';
+  ctx.lineWidth = sx(1.6);
+  for (let d = -PITCH.halfW - PITCH.halfH; d <= PITCH.halfW + PITCH.halfH; d += 5.2) {
+    ctx.beginPath();
+    ctx.moveTo(wx(d), wy(-PITCH.halfH));
+    ctx.lineTo(wx(d + PITCH.halfH * 1.4), wy(PITCH.halfH));
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Deep stadium edge vignette (keeps center lush and saturated without washing out grass)
+  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.14, W * 0.5, H * 0.5, W * 0.52);
+  pool.addColorStop(0, 'rgba(30, 140, 55, 0.05)');
+  pool.addColorStop(0.68, 'rgba(0, 18, 8, 0.04)');
+  pool.addColorStop(1, 'rgba(0, 10, 18, 0.36)');
   ctx.fillStyle = pool;
   ctx.fillRect(0, 0, W, H);
 
-  // Crisp bright white pitch markings
-  ctx.strokeStyle = 'rgba(252, 254, 255, 0.98)';
-  ctx.fillStyle = 'rgba(252, 254, 255, 0.98)';
-  ctx.lineWidth = Math.max(8, sx(0.46));
+  // Crisp bright pure white pitch markings
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = Math.max(9.5, sx(0.54));
   ctx.lineJoin = 'miter';
 
   // Outer pitch boundary
@@ -200,11 +222,11 @@ function createNetTexture(maxAniso) {
   ctx.clearRect(0, 0, 512, 512);
 
   // Crisp bright white mesh grid so the goal net pops clearly against dark stands
-  ctx.fillStyle = 'rgba(235, 246, 255, 0.16)';
+  ctx.fillStyle = 'rgba(240, 249, 255, 0.14)';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = 'rgba(252, 254, 255, 0.94)';
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
+  ctx.lineWidth = 9;
   const step = 64;
   for (let i = 0; i <= 512; i += step) {
     ctx.beginPath();
@@ -231,48 +253,71 @@ function buildGoal(side, baseNetTex) {
   const W = PITCH.goalHalfY * 2;
   const H = GOAL_VIS_H;
   const D = PITCH.goalDepth;
-  const r = 0.3;
+  const r = 0.36;
 
   const postMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.25,
+    roughness: 0.18,
+    metalness: 0.1,
+    emissive: 0xcce8ff,
+    emissiveIntensity: 0.52,
+  });
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xe6f7ff,
+    transparent: true,
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const backBarMat = new THREE.MeshStandardMaterial({
+    color: 0xe8f2ff,
+    roughness: 0.35,
     metalness: 0.18,
-    emissive: 0x1a2634,
+    emissive: 0x3b5068,
     emissiveIntensity: 0.35,
   });
-  const backBarMat = new THREE.MeshStandardMaterial({ color: 0xd0dceb, roughness: 0.45, metalness: 0.25 });
 
-  // Left & right goalposts
+  // Left & right goalposts with subtle stadium-floodlight glow halo
   const postGeo = new THREE.CylinderGeometry(r, r, H, 12);
+  const postGlowGeo = new THREE.CylinderGeometry(r * 1.85, r * 1.85, H + 0.3, 10);
   for (const sy of [-1, 1]) {
     const post = new THREE.Mesh(postGeo, postMat);
     post.position.set(gx, H * 0.5, sy * PITCH.goalHalfY);
     post.castShadow = true;
     g.add(post);
 
+    const postGlow = new THREE.Mesh(postGlowGeo, glowMat);
+    postGlow.position.set(gx, H * 0.5, sy * PITCH.goalHalfY);
+    g.add(postGlow);
+
     // Top depth bar & back vertical stanchion
-    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, D, 8), backBarMat);
+    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, D, 8), backBarMat);
     topBar.rotation.z = Math.PI / 2;
     topBar.position.set(gx + side * D * 0.5, H, sy * PITCH.goalHalfY);
     g.add(topBar);
 
-    const backPost = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, H, 8), backBarMat);
+    const backPost = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, H, 8), backBarMat);
     backPost.position.set(gx + side * D, H * 0.5, sy * PITCH.goalHalfY);
     g.add(backPost);
 
-    const botBar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, D, 8), backBarMat);
+    const botBar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, D, 8), backBarMat);
     botBar.rotation.z = Math.PI / 2;
-    botBar.position.set(gx + side * D * 0.5, 0.16, sy * PITCH.goalHalfY);
+    botBar.position.set(gx + side * D * 0.5, 0.18, sy * PITCH.goalHalfY);
     g.add(botBar);
   }
 
-  // Crossbar & back base bar
+  // Crossbar + glow halo & back base bar
   const crossGeo = new THREE.CylinderGeometry(r, r, W + r * 2, 12);
   const crossbar = new THREE.Mesh(crossGeo, postMat);
   crossbar.rotation.x = Math.PI / 2;
   crossbar.position.set(gx, H, 0);
   crossbar.castShadow = true;
   g.add(crossbar);
+
+  const crossGlow = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.85, r * 1.85, W + r * 3, 10), glowMat);
+  crossGlow.rotation.x = Math.PI / 2;
+  crossGlow.position.set(gx, H, 0);
+  g.add(crossGlow);
 
   const backTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, W, 8), backBarMat);
   backTop.rotation.x = Math.PI / 2;
@@ -291,7 +336,7 @@ function buildGoal(side, baseNetTex) {
   const netMat = new THREE.MeshBasicMaterial({
     map: backTex,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.96,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -308,7 +353,7 @@ function buildGoal(side, baseNetTex) {
   const sideMat = new THREE.MeshBasicMaterial({
     map: sideTex,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.9,
     side: THREE.DoubleSide,
     depthWrite: false,
   });

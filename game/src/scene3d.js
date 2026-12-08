@@ -18,24 +18,24 @@ export function createScene3D(canvas) {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x071020);
-  scene.fog = new THREE.FogExp2(0x071020, 0.0014);
+  scene.background = new THREE.Color(0x050b16);
+  scene.fog = new THREE.FogExp2(0x050b16, 0.00048);
 
   const camera = new THREE.PerspectiveCamera(33.5, 16 / 10, 1, 440);
 
-  // Night stadium 3-point lighting: warm floodlight key + cool cross fill + bright back rim
-  const hemi = new THREE.HemisphereLight(0xb8dcff, 0x226634, 1.08);
+  // Night stadium 3-point lighting: punchy floodlight key + controlled fill + strong player rim
+  const hemi = new THREE.HemisphereLight(0x8bc2ff, 0x0f3d1d, 0.62);
   scene.add(hemi);
 
-  const ambient = new THREE.AmbientLight(0xd8ecff, 0.30);
+  const ambient = new THREE.AmbientLight(0xc2dcff, 0.16);
   scene.add(ambient);
 
-  const keyLight = new THREE.DirectionalLight(0xfff1d8, 2.15);
+  const keyLight = new THREE.DirectionalLight(0xfff4de, 2.25);
   keyLight.position.set(22, 82, 34);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
@@ -48,15 +48,15 @@ export function createScene3D(canvas) {
   keyLight.shadow.camera.bottom = -46;
   keyLight.shadow.bias = -0.0004;
   keyLight.shadow.normalBias = 0.03;
-  keyLight.shadow.radius = 2.6;
+  keyLight.shadow.radius = 2.2;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xb8ddff, 0.92);
-  fillLight.position.set(-48, 58, -28);
+  const fillLight = new THREE.DirectionalLight(0x9ecaff, 0.72);
+  fillLight.position.set(-48, 54, -26);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xdcf2ff, 1.25);
-  rimLight.position.set(0, 44, -76);
+  const rimLight = new THREE.DirectionalLight(0xe6f6ff, 1.85);
+  rimLight.position.set(0, 36, -78);
   scene.add(rimLight);
 
   // Subtle night sky dome gradient so upper stadium horizon reads with depth
