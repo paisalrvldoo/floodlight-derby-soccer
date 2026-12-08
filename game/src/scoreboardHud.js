@@ -42,6 +42,10 @@ function ensureHudDom() {
   overhead.className = 'hud-overhead hud-hidden';
   overhead.innerHTML = `<div class="hud-overhead-pill" data-el="tag"></div><div class="hud-overhead-arrow"></div>`;
 
+  const powerChip = document.createElement('div');
+  powerChip.className = 'hud-power-chip hud-hidden';
+  powerChip.textContent = 'POWER SHOT';
+
   const meters = document.createElement('div');
   meters.className = 'hud-meters hud-hidden';
   meters.innerHTML = `
@@ -66,13 +70,14 @@ function ensureHudDom() {
   halftime.className = 'hud-halftime hud-hidden';
   halftime.textContent = 'HALF TIME';
 
-  ui.append(scorebar, overhead, meters, controls, halftime);
+  ui.append(scorebar, overhead, powerChip, meters, controls, halftime);
   dom = {
     scoreEl: scorebar.querySelector('[data-el="score"]'),
     halfEl: scorebar.querySelector('[data-el="half"]'),
     clockEl: scorebar.querySelector('[data-el="clock"]'),
     overhead,
     tagEl: overhead.querySelector('[data-el="tag"]'),
+    powerChip,
     meters,
     numEl: meters.querySelector('[data-el="num"]'),
     nameEl: meters.querySelector('[data-el="name"]'),
@@ -99,7 +104,7 @@ export function drawScoreboardHud(ctx, width, height, world, cam) {
     const showOverhead = Boolean(active && cam && clock.phase !== 'fulltime');
     h.overhead.classList.toggle('hud-hidden', !showOverhead);
     if (showOverhead) {
-      const top = worldToScreen(cam, active.x, active.y, 11.4);
+      const top = worldToScreen(cam, active.x, active.y, 13.2);
       if (top.visible) {
         h.overhead.style.left = `${Math.round(top.x)}px`;
         h.overhead.style.top = `${Math.round(top.y - 4)}px`;
@@ -107,6 +112,20 @@ export function drawScoreboardHud(ctx, width, height, world, cam) {
         h.overhead.classList.toggle('is-charging', shotCharge > 0.04);
       } else {
         h.overhead.classList.add('hud-hidden');
+      }
+    }
+
+    const showPowerChip = Boolean(
+      cam && clock.phase === 'playing' && (world.powerShotChip || (world.ball.z > 4.2 && world.ball.vx > 38)),
+    );
+    h.powerChip.classList.toggle('hud-hidden', !showPowerChip);
+    if (showPowerChip) {
+      const pt = worldToScreen(cam, world.ball.x - 1.2, world.ball.y - 0.6, world.ball.z + 5.2);
+      if (pt.visible) {
+        h.powerChip.style.left = `${Math.round(pt.x)}px`;
+        h.powerChip.style.top = `${Math.round(pt.y)}px`;
+      } else {
+        h.powerChip.classList.add('hud-hidden');
       }
     }
 
