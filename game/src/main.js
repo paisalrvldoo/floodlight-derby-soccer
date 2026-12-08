@@ -191,7 +191,7 @@ function step(dt) {
 
 function render() {
   updatePitch3D(pitch3d, world.ball, world.time);
-  updateStadium3D(stadium3d, world.time, world.celebration);
+  updateStadium3D(stadium3d, world.time, world.celebration, world.clock);
   syncPlayerMeshes(playerRig, world.players, world);
   syncBall3D(ball3d, world.ball);
   updateTacticalOverlays3D(tactical3d, world);

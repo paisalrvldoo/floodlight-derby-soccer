@@ -23,8 +23,8 @@ export function createScene3D(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x050b16);
-  scene.fog = new THREE.FogExp2(0x050b16, 0.00048);
+  scene.background = new THREE.Color(0x061020);
+  scene.fog = new THREE.FogExp2(0x0b1c34, 0.00125);
 
   const camera = new THREE.PerspectiveCamera(33.5, 16 / 10, 1, 440);
 
