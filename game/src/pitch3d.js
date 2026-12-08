@@ -3,20 +3,23 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { PITCH } from './constants.js';
 
-const APRON_W = 142;
-const APRON_H = 92;
-const GOAL_VIS_H = 6.2;
+const APRON_W = 160;
+const APRON_H = 108;
+const GOAL_VIS_H = 7.2;
 
 export function createPitch3D(scene, renderer) {
   const group = new THREE.Group();
+  const maxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
 
-  // Mowed turf + white pitch markings texture
-  const turfTex = createPitchTexture(renderer);
+  // Mowed turf + white pitch markings texture + subtle stripe roughness sheen
+  const turfTex = createPitchTexture(maxAniso);
+  const roughTex = createPitchRoughnessTexture(maxAniso);
   const turfGeo = new THREE.PlaneGeometry(APRON_W, APRON_H);
   const turfMat = new THREE.MeshStandardMaterial({
     map: turfTex,
-    roughness: 0.88,
-    metalness: 0.02,
+    roughnessMap: roughTex,
+    roughness: 0.84,
+    metalness: 0.04,
   });
   const turf = new THREE.Mesh(turfGeo, turfMat);
   turf.rotation.x = -Math.PI / 2;
@@ -24,8 +27,8 @@ export function createPitch3D(scene, renderer) {
   group.add(turf);
 
   // Subtle dark outer stadium floor beneath stands
-  const outerGeo = new THREE.PlaneGeometry(320, 240);
-  const outerMat = new THREE.MeshStandardMaterial({ color: 0x0d1726, roughness: 0.95 });
+  const outerGeo = new THREE.PlaneGeometry(340, 260);
+  const outerMat = new THREE.MeshStandardMaterial({ color: 0x0b1524, roughness: 0.95 });
   const outer = new THREE.Mesh(outerGeo, outerMat);
   outer.rotation.x = -Math.PI / 2;
   outer.position.y = -0.06;
@@ -35,7 +38,7 @@ export function createPitch3D(scene, renderer) {
   addCornerFlags(group);
 
   // Two 3D goals with dynamic back-net meshes
-  const netTex = createNetTexture();
+  const netTex = createNetTexture(maxAniso);
   const leftGoal = buildGoal(-1, netTex);
   const rightGoal = buildGoal(1, netTex);
   group.add(leftGoal.group);
@@ -50,9 +53,9 @@ export function updatePitch3D(pitch3d, ball, time) {
   applyNetBulge(pitch3d.rightGoal, ball.netBulgeRight, 1, ball.y, ball.z, time);
 }
 
-function createPitchTexture(renderer) {
-  const W = 2048;
-  const H = 1326;
+function createPitchTexture(maxAniso) {
+  const W = 3072;
+  const H = 2048;
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -63,39 +66,39 @@ function createPitchTexture(renderer) {
   const sx = (dx) => (dx / APRON_W) * W;
   const sy = (dy) => (dy / APRON_H) * H;
 
-  // Outer apron grass
-  ctx.fillStyle = '#145a2b';
+  // Rich stadium perimeter turf apron
+  ctx.fillStyle = '#13572a';
   ctx.fillRect(0, 0, W, H);
 
-  // Playable pitch mowed vertical stripes (12 alternating bands)
+  // Playable pitch mowed vertical stripes (12 alternating vibrant greens)
   const stripes = 12;
   const stripeW = (PITCH.halfW * 2) / stripes;
   for (let i = 0; i < stripes; i++) {
     const x0 = -PITCH.halfW + i * stripeW;
-    ctx.fillStyle = i % 2 === 0 ? '#1f8a41' : '#289f4e';
-    ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1, sy(PITCH.halfH * 2));
+    ctx.fillStyle = i % 2 === 0 ? '#1d8a3f' : '#2aa650';
+    ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1.5, sy(PITCH.halfH * 2));
   }
 
   // Subtle horizontal cross-cut mow sheen
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
   const rows = 6;
   const rowH = (PITCH.halfH * 2) / rows;
   for (let r = 0; r < rows; r += 2) {
     ctx.fillRect(wx(-PITCH.halfW), wy(-PITCH.halfH + r * rowH), sx(PITCH.halfW * 2), sy(rowH));
   }
 
-  // Subtle warm floodlight pool brightening the centre of the pitch
-  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.08, W * 0.5, H * 0.5, W * 0.48);
-  pool.addColorStop(0, 'rgba(220, 255, 210, 0.14)');
-  pool.addColorStop(0.7, 'rgba(180, 240, 200, 0.04)');
-  pool.addColorStop(1, 'rgba(0, 12, 24, 0.24)');
+  // Warm overhead floodlight pool across the playing surface
+  const pool = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.06, W * 0.5, H * 0.5, W * 0.46);
+  pool.addColorStop(0, 'rgba(232, 255, 214, 0.16)');
+  pool.addColorStop(0.65, 'rgba(185, 244, 200, 0.05)');
+  pool.addColorStop(1, 'rgba(0, 14, 24, 0.26)');
   ctx.fillStyle = pool;
   ctx.fillRect(0, 0, W, H);
 
-  // Crisp white pitch markings
-  ctx.strokeStyle = 'rgba(248, 252, 255, 0.96)';
-  ctx.fillStyle = 'rgba(248, 252, 255, 0.96)';
-  ctx.lineWidth = Math.max(5, sx(0.42));
+  // Crisp bright white pitch markings
+  ctx.strokeStyle = 'rgba(252, 254, 255, 0.98)';
+  ctx.fillStyle = 'rgba(252, 254, 255, 0.98)';
+  ctx.lineWidth = Math.max(8, sx(0.46));
   ctx.lineJoin = 'miter';
 
   // Outer pitch boundary
@@ -158,32 +161,59 @@ function createPitchTexture(renderer) {
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.anisotropy = maxAniso;
   return tex;
 }
 
-function createNetTexture() {
+function createPitchRoughnessTexture(maxAniso) {
+  const W = 512;
+  const H = 256;
   const cv = document.createElement('canvas');
-  cv.width = 256;
-  cv.height = 256;
+  cv.width = W;
+  cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#e0e0e0';
+  ctx.fillRect(0, 0, W, H);
+
+  const wx = (x) => ((x + APRON_W * 0.5) / APRON_W) * W;
+  const wy = (y) => ((y + APRON_H * 0.5) / APRON_H) * H;
+  const sx = (dx) => (dx / APRON_W) * W;
+  const sy = (dy) => (dy / APRON_H) * H;
+
+  const stripes = 12;
+  const stripeW = (PITCH.halfW * 2) / stripes;
+  for (let i = 0; i < stripes; i++) {
+    const x0 = -PITCH.halfW + i * stripeW;
+    ctx.fillStyle = i % 2 === 0 ? '#d8d8d8' : '#a8a8a8';
+    ctx.fillRect(wx(x0), wy(-PITCH.halfH), sx(stripeW) + 1, sy(PITCH.halfH * 2));
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function createNetTexture(maxAniso) {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
 
   // Crisp bright white mesh grid so the goal net pops clearly against dark stands
-  ctx.fillStyle = 'rgba(235, 246, 255, 0.14)';
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = 'rgba(235, 246, 255, 0.16)';
+  ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = 'rgba(250, 253, 255, 0.92)';
-  ctx.lineWidth = 4;
-  const step = 32;
-  for (let i = 0; i <= 256; i += step) {
+  ctx.strokeStyle = 'rgba(252, 254, 255, 0.94)';
+  ctx.lineWidth = 7;
+  const step = 64;
+  for (let i = 0; i <= 512; i += step) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
-    ctx.lineTo(i, 256);
+    ctx.lineTo(i, 512);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(0, i);
-    ctx.lineTo(256, i);
+    ctx.lineTo(512, i);
     ctx.stroke();
   }
 
@@ -191,6 +221,7 @@ function createNetTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAniso;
   return tex;
 }
 

@@ -5,11 +5,12 @@ import { AD_BOARDS, PITCH } from './constants.js';
 
 const _dummy = new THREE.Object3D();
 
-export function createStadium3D(scene, rng) {
+export function createStadium3D(scene, rng, renderer) {
   const group = new THREE.Group();
+  const maxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
 
   buildStands(group);
-  buildAdBoards(group);
+  buildAdBoards(group, maxAniso);
   const floodlights = buildFloodlights(group);
   const crowd = buildCrowd(group, rng);
   const flashes = buildStandFlashes(group, rng);
@@ -63,37 +64,37 @@ function buildStands(group) {
 
   // Perimeter low pitch wall
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x111b2c, roughness: 0.8 });
-  const farWall = new THREE.Mesh(new THREE.BoxGeometry(132, 2.2, 1.2), wallMat);
-  farWall.position.set(0, 1.1, -39.5);
+  const farWall = new THREE.Mesh(new THREE.BoxGeometry(134, 2.0, 1.2), wallMat);
+  farWall.position.set(0, 1.0, -38.8);
   group.add(farWall);
 
-  // Far main stand (6 rising tiers along -Z)
-  for (let t = 0; t < 6; t++) {
-    const h = 2.0 + t * 2.1;
-    const z = -42 - t * 3.2;
-    const tier = new THREE.Mesh(new THREE.BoxGeometry(132, h, 3.3), t % 2 === 0 ? concreteMat : stepMat);
+  // Sleek far main stand (4 dense rising tiers along -Z for slim top stadium band)
+  for (let t = 0; t < 4; t++) {
+    const h = 1.9 + t * 2.05;
+    const z = -41.0 - t * 3.1;
+    const tier = new THREE.Mesh(new THREE.BoxGeometry(136, h, 3.2), t % 2 === 0 ? concreteMat : stepMat);
     tier.position.set(0, h * 0.5, z);
     tier.receiveShadow = true;
     group.add(tier);
   }
 
-  // Far stand canopy roof + stadium ribbon accent
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(136, 1.2, 16), roofMat);
-  roof.position.set(0, 19.5, -54);
+  // Far stand canopy roof + stadium LED ribbon accent
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(140, 1.1, 13), roofMat);
+  roof.position.set(0, 13.0, -49.5);
   roof.rotation.x = 0.08;
   group.add(roof);
 
   const ribbon = new THREE.Mesh(
-    new THREE.BoxGeometry(134, 0.7, 0.6),
-    new THREE.MeshBasicMaterial({ color: 0x3ec6ff }),
+    new THREE.BoxGeometry(138, 0.65, 0.6),
+    new THREE.MeshBasicMaterial({ color: 0x4fd0ff }),
   );
-  ribbon.position.set(0, 18.7, -46.2);
+  ribbon.position.set(0, 12.2, -43.2);
   group.add(ribbon);
 
   // Left (Home Kites) and Right (Away Foxes) end stands behind both goals
   for (const s of [-1, 1]) {
-    for (let t = 0; t < 5; t++) {
-      const h = 1.8 + t * 2.0;
+    for (let t = 0; t < 4; t++) {
+      const h = 1.8 + t * 1.95;
       const x = s * (65.5 + t * 3.1);
       const tier = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 76), t % 2 === 0 ? concreteMat : stepMat);
       tier.position.set(x, h * 0.5, -2);
@@ -109,9 +110,9 @@ function buildStands(group) {
   }
 }
 
-function buildAdBoards(group) {
-  const textures = AD_BOARDS.map(createAdTexture);
-  const boardH = 2.35;
+function buildAdBoards(group, maxAniso) {
+  const textures = AD_BOARDS.map((b) => createAdTexture(b, maxAniso));
+  const boardH = 2.45;
 
   // Far touchline LED ad boards (8 panels)
   const farCount = 8;
@@ -121,7 +122,7 @@ function buildAdBoards(group) {
     const tex = textures[i % textures.length];
     const mat = new THREE.MeshBasicMaterial({ map: tex });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(segW - 0.35, boardH, 0.5), mat);
-    mesh.position.set(-PITCH.halfW + segW * (i + 0.5), boardH * 0.5, -36.8);
+    mesh.position.set(-PITCH.halfW + segW * (i + 0.5), boardH * 0.5, -36.5);
     group.add(mesh);
   }
 
@@ -138,23 +139,24 @@ function buildAdBoards(group) {
   }
 }
 
-function createAdTexture(board) {
+function createAdTexture(board, maxAniso) {
   const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 96;
+  cv.width = 1024;
+  cv.height = 192;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = board.bg;
-  ctx.fillRect(0, 0, 512, 96);
+  ctx.fillRect(0, 0, 1024, 192);
   ctx.fillStyle = board.accent;
-  ctx.fillRect(0, 0, 512, 10);
-  ctx.fillRect(0, 86, 512, 10);
+  ctx.fillRect(0, 0, 1024, 20);
+  ctx.fillRect(0, 172, 1024, 20);
   ctx.fillStyle = board.fg;
-  ctx.font = '900 44px system-ui, sans-serif';
+  ctx.font = '900 88px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(board.text, 256, 50);
+  ctx.fillText(board.text, 512, 100);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
   return tex;
 }
 
@@ -162,18 +164,18 @@ function buildFloodlights(group) {
   const glowTex = createGlowTexture('#fff8e6', '#9ed8ff');
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b4d68, roughness: 0.5, metalness: 0.65 });
   const headMat = new THREE.MeshStandardMaterial({ color: 0x1a2638, roughness: 0.6 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffef4 });
 
   const towers = [
-    [-58, -45, 25.5],
-    [58, -45, 25.5],
-    [-68, 38, 32],
-    [68, 38, 32],
+    [-54, -43, 14.5],
+    [54, -43, 14.5],
+    [-68, 38, 28],
+    [68, 38, 28],
   ];
   const sprites = [];
 
   for (const [tx, tz, th] of towers) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.05, th, 8), poleMat);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.0, th, 8), poleMat);
     pole.position.set(tx, th * 0.5, tz);
     group.add(pole);
 
@@ -181,10 +183,10 @@ function buildFloodlights(group) {
     bank.position.set(tx, th, tz);
     bank.lookAt(0, 0, 0);
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.4, 1.3), headMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.4, 4.0, 1.3), headMat);
     bank.add(frame);
 
-    const lamps = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.4), lampMat);
+    const lamps = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 3.1), lampMat);
     lamps.position.z = 0.7;
     bank.add(lamps);
     group.add(bank);
@@ -194,10 +196,10 @@ function buildFloodlights(group) {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: 0.88,
+      opacity: 0.9,
     }));
     sp.position.set(tx * 0.96, th, tz * 0.96);
-    sp.scale.set(27, 27, 1);
+    sp.scale.set(24, 24, 1);
     group.add(sp);
     sprites.push(sp);
   }
@@ -232,26 +234,26 @@ function buildCrowd(group, rng) {
     colors.push(palette[Math.floor(rng() * palette.length)]);
   };
 
-  // Far stand spectators (denser rows)
-  for (let t = 0; t < 6; t++) {
-    const y = 2.6 + t * 2.1;
-    const z = -42 - t * 3.2;
-    for (let x = -62; x <= 62; x += 1.95) {
-      if (rng() < 0.1) continue;
+  // Far stand spectators (4 dense rows matching slim stand)
+  for (let t = 0; t < 4; t++) {
+    const y = 2.45 + t * 2.05;
+    const z = -41.0 - t * 3.1;
+    for (let x = -64; x <= 64; x += 1.85) {
+      if (rng() < 0.08) continue;
       const pal = x < -8 ? homeCols : x > 8 ? awayCols : mixCols;
-      pushFan(x + (rng() - 0.5) * 0.55, y, z + (rng() - 0.5) * 0.45, 0, pal);
+      pushFan(x + (rng() - 0.5) * 0.5, y, z + (rng() - 0.5) * 0.4, 0, pal);
     }
   }
 
   // Left & right end stand spectators
   for (const s of [-1, 1]) {
     const pal = s < 0 ? homeCols : awayCols;
-    for (let t = 0; t < 5; t++) {
-      const y = 2.45 + t * 2.0;
+    for (let t = 0; t < 4; t++) {
+      const y = 2.35 + t * 1.95;
       const x = s * (65.5 + t * 3.1);
-      for (let z = -34; z <= 30; z += 2.1) {
-        if (rng() < 0.12) continue;
-        pushFan(x + (rng() - 0.5) * 0.45, y, z + (rng() - 0.5) * 0.55, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal);
+      for (let z = -34; z <= 30; z += 2.0) {
+        if (rng() < 0.1) continue;
+        pushFan(x + (rng() - 0.5) * 0.45, y, z + (rng() - 0.5) * 0.5, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal);
       }
     }
   }
@@ -296,9 +298,9 @@ function buildStandFlashes(group, rng) {
   for (let i = 0; i < 34; i++) {
     const onFar = i < 22;
     const side = i % 2 === 0 ? -1 : 1;
-    const x = onFar ? (rng() - 0.5) * 124 : side * (66 + rng() * 12);
-    const y = 4 + rng() * 11;
-    const z = onFar ? -42 - rng() * 15 : (rng() - 0.5) * 62;
+    const x = onFar ? (rng() - 0.5) * 124 : side * (66 + rng() * 10);
+    const y = 3.2 + rng() * 6.8;
+    const z = onFar ? -40.5 - rng() * 10 : (rng() - 0.5) * 62;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: tex,
       transparent: true,

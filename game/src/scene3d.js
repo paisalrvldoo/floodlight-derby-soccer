@@ -18,41 +18,46 @@ export function createScene3D(canvas) {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.24;
+  renderer.toneMappingExposure = 1.28;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x091326);
-  scene.fog = new THREE.FogExp2(0x091326, 0.0018);
+  scene.background = new THREE.Color(0x071020);
+  scene.fog = new THREE.FogExp2(0x071020, 0.0014);
 
-  const camera = new THREE.PerspectiveCamera(38, 16 / 10, 1, 420);
+  const camera = new THREE.PerspectiveCamera(33.5, 16 / 10, 1, 440);
 
-  // Night stadium lighting: bright overhead floodlight key + cool cross fill + bounce
-  const hemi = new THREE.HemisphereLight(0xaad0ff, 0x1b4728, 1.05);
+  // Night stadium 3-point lighting: warm floodlight key + cool cross fill + bright back rim
+  const hemi = new THREE.HemisphereLight(0xb8dcff, 0x226634, 1.08);
   scene.add(hemi);
 
-  const ambient = new THREE.AmbientLight(0xdcecff, 0.36);
+  const ambient = new THREE.AmbientLight(0xd8ecff, 0.30);
   scene.add(ambient);
 
-  const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
-  keyLight.position.set(16, 74, 40);
+  const keyLight = new THREE.DirectionalLight(0xfff1d8, 2.15);
+  keyLight.position.set(22, 82, 34);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
   keyLight.shadow.mapSize.height = 2048;
-  keyLight.shadow.camera.near = 10;
-  keyLight.shadow.camera.far = 220;
-  keyLight.shadow.camera.left = -74;
-  keyLight.shadow.camera.right = 74;
-  keyLight.shadow.camera.top = 54;
-  keyLight.shadow.camera.bottom = -54;
-  keyLight.shadow.bias = -0.00045;
-  keyLight.shadow.radius = 2.4;
+  keyLight.shadow.camera.near = 14;
+  keyLight.shadow.camera.far = 210;
+  keyLight.shadow.camera.left = -68;
+  keyLight.shadow.camera.right = 68;
+  keyLight.shadow.camera.top = 46;
+  keyLight.shadow.camera.bottom = -46;
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.03;
+  keyLight.shadow.radius = 2.6;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xc8e4ff, 0.82);
-  fillLight.position.set(-42, 60, -34);
+  const fillLight = new THREE.DirectionalLight(0xb8ddff, 0.92);
+  fillLight.position.set(-48, 58, -28);
   scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xdcf2ff, 1.25);
+  rimLight.position.set(0, 44, -76);
+  scene.add(rimLight);
 
   // Subtle night sky dome gradient so upper stadium horizon reads with depth
   const skyGeo = new THREE.SphereGeometry(260, 24, 16);
@@ -113,9 +118,9 @@ export function setWideBroadcastCamera(cam) {
   cam.wideMode = true;
   cam.followX = 0;
   cam.followZ = 0;
-  cam.camera.fov = 39;
-  cam.camera.position.set(0, 53, 102);
-  cam.camera.lookAt(0, 1.4, -4.5);
+  cam.camera.fov = 33.5;
+  cam.camera.position.set(0, 91, 97.5);
+  cam.camera.lookAt(0, 0, -1.2);
   cam.camera.updateProjectionMatrix();
   cam.camera.updateMatrixWorld();
 }
@@ -132,27 +137,27 @@ export function updateBroadcastCamera(cam, ball, dt, rng) {
   }
 
   if (cam.wideMode) {
-    cam.camera.position.set(cam.shakeX, 53 + cam.shakeY, 102);
-    cam.camera.lookAt(cam.shakeX * 0.4, 1.4, -4.5);
+    cam.camera.position.set(cam.shakeX, 91 + cam.shakeY, 97.5);
+    cam.camera.lookAt(cam.shakeX * 0.4, 0, -1.2);
     cam.camera.updateMatrixWorld();
     return;
   }
 
   // Live broadcast follow camera tracks play horizontally from the main stand
-  const targetX = Math.max(-20, Math.min(20, ball.x * 0.42));
+  const targetX = Math.max(-20, Math.min(20, ball.x * 0.44));
   const targetZ = Math.max(-6, Math.min(6, ball.y * 0.16));
   const blend = 1 - Math.exp(-5.2 * dt);
   cam.followX += (targetX - cam.followX) * blend;
   cam.followZ += (targetZ - cam.followZ) * blend;
 
-  const targetFov = 35;
+  const targetFov = 32;
   if (Math.abs(cam.camera.fov - targetFov) > 0.05) {
     cam.camera.fov += (targetFov - cam.camera.fov) * blend;
     cam.camera.updateProjectionMatrix();
   }
 
-  cam.camera.position.set(cam.followX + cam.shakeX, 45 + cam.shakeY, 80 + cam.followZ);
-  cam.camera.lookAt(cam.followX * 1.05, 0, cam.followZ - 2.2);
+  cam.camera.position.set(cam.followX + cam.shakeX, 66 + cam.shakeY, 76 + cam.followZ);
+  cam.camera.lookAt(cam.followX * 1.04, 0, cam.followZ - 1.5);
   cam.camera.updateMatrixWorld();
 }
 

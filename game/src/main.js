@@ -43,7 +43,7 @@ const rng = createRng(seed);
 
 const { renderer, scene, cam } = createScene3D(glCanvas);
 const pitch3d = createPitch3D(scene, renderer);
-const stadium3d = createStadium3D(scene, rng);
+const stadium3d = createStadium3D(scene, rng, renderer);
 const input = createInput(hudCanvas);
 const audio = createCrowdAudio();
 
