@@ -85,7 +85,7 @@ export function applyShotScene(world, cam, shotName, rng) {
     placePlayer(players, 'home_9', 21.5, 13.5, -0.46, { vx: 14, vy: -5, kickTimer: 0.22, stamina: 0.74 });
 
     placePlayer(players, 'away_1', 48.2, 2.0, Math.PI, { diveTimer: 0.4, diveDir: -1 });
-    placePlayer(players, 'away_3', 30, -21, 2.2, { vx: -11, vy: 8, runPhase: 2.1 });
+    placePlayer(players, 'away_3', 30, -16.5, 2.2, { vx: -11, vy: 8, runPhase: 2.1 });
     placePlayer(players, 'away_5', 10.5, 23.5, -0.68, { vx: 15, vy: -10, runPhase: 0.9 });
     placePlayer(players, 'away_8', -4, -6, 0.1, { vx: 13, vy: 3, runPhase: 3.4 });
     placePlayer(players, 'away_11', -29, 20.5, 0.05, { vx: 10, vy: -2, runPhase: 4.8 });

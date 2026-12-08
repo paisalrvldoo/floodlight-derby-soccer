@@ -58,15 +58,18 @@ export function triggerVictoryConfetti(cel, teamId, cam, rng) {
   cel.particles.length = 0;
 
   const palette = [team.primary, team.accent, '#ffffff', '#ffd54f'];
-  // Festive drifting ribbons mostly on the stands and pitch flanks, leaving the center FT panel clean
-  for (let i = 0; i < 64; i++) {
-    const flank = rng() < 0.72;
-    const x = flank
-      ? (rng() < 0.5 ? cam.width * (0.04 + rng() * 0.28) : cam.width * (0.68 + rng() * 0.28))
-      : cam.width * (0.14 + rng() * 0.72);
-    const y = flank
-      ? cam.height * (0.10 + rng() * 0.42)
-      : cam.height * (0.50 + rng() * 0.34);
+  // Festive ribbons concentrated in the stands flanks & outer touchline margins, never over players or FT panel
+  for (let i = 0; i < 60; i++) {
+    const inStands = i < 40;
+    let x;
+    let y;
+    if (inStands) {
+      x = rng() < 0.62 ? cam.width * (0.03 + rng() * 0.27) : cam.width * (0.70 + rng() * 0.27);
+      y = cam.height * (0.08 + rng() * 0.19);
+    } else {
+      x = rng() < 0.5 ? cam.width * (0.02 + rng() * 0.07) : cam.width * (0.91 + rng() * 0.07);
+      y = cam.height * (0.30 + rng() * 0.55);
+    }
     cel.particles.push({
       x,
       y,
@@ -76,7 +79,7 @@ export function triggerVictoryConfetti(cel, teamId, cam, rng) {
       rot: rng() * Math.PI * 2,
       vrot: (rng() - 0.5) * 7,
       color: palette[Math.floor(rng() * palette.length)],
-      kind: rng() < 0.24 ? 'spark' : 'confetti',
+      kind: rng() < 0.26 ? 'spark' : 'confetti',
       life: 1.8 + rng() * 1.4,
       maxLife: 3.2,
     });
