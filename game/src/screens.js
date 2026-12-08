@@ -99,83 +99,97 @@ export function drawFullTimeScreen(ctx, width, height, world) {
 
   // Positioned in the upper-middle band (below scoreboard, above midfield/centre circle)
   // so both left & right goals, players, ball, and top scoreboard remain completely visible.
-  const w = Math.min(440, width * 0.38);
+  const w = Math.round(Math.min(444, width * 0.38));
   const h = 216;
-  const x = (width - w) * 0.5;
+  const x = Math.round((width - w) * 0.5);
   const y = 78;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-  ctx.shadowBlur = 24;
-  ctx.fillStyle = 'rgba(7, 14, 27, 0.96)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 6;
+  const bg = ctx.createLinearGradient(x, y, x, y + h);
+  bg.addColorStop(0, 'rgba(11, 21, 39, 0.97)');
+  bg.addColorStop(1, 'rgba(6, 12, 23, 0.97)');
+  ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 14);
   ctx.fill();
   ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
 
-  ctx.strokeStyle = 'rgba(255, 213, 79, 0.68)';
+  // Winner accent bar along top edge
+  const { home, away } = clock.score;
+  const accentCol = home > away ? TEAMS.home.primary : away > home ? TEAMS.away.primary : '#ffd54f';
+  ctx.fillStyle = accentCol;
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 2, w - 4, 4, [12, 12, 0, 0]);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 213, 79, 0.76)';
   ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 14);
   ctx.stroke();
 
   // Result header
-  const { home, away } = clock.score;
   const headline = home > away
     ? 'FULL TIME  ·  HARBOR KITES WIN'
     : away > home
       ? 'FULL TIME  ·  EMBER FOXES WIN'
       : 'FULL TIME  ·  DERBY DRAW';
 
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '900 13px system-ui, sans-serif';
+  ctx.fillStyle = '#ffe066';
+  ctx.font = '900 13px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(headline, width * 0.5, y + 22);
+  ctx.fillText(headline, Math.round(width * 0.5), y + 24);
 
   // Score row with crests
-  const scoreY = y + 54;
-  drawKiteCrest(ctx, x + 52, scoreY, 13);
+  const scoreY = y + 55;
+  drawKiteCrest(ctx, x + 52, scoreY, 13.5);
   ctx.fillStyle = TEAMS.home.accent;
-  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.font = '800 16px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(TEAMS.home.short, x + 74, scoreY + 1);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 32px system-ui, sans-serif';
+  ctx.font = '900 33px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${home}  -  ${away}`, width * 0.5, scoreY + 1);
+  ctx.fillText(`${home}  -  ${away}`, Math.round(width * 0.5), scoreY + 1);
 
   ctx.fillStyle = TEAMS.away.accent;
-  ctx.font = '800 16px system-ui, sans-serif';
+  ctx.font = '800 16px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText(TEAMS.away.short, x + w - 74, scoreY + 1);
-  drawFoxCrest(ctx, x + w - 52, scoreY, 13);
+  drawFoxCrest(ctx, x + w - 52, scoreY, 13.5);
 
   // Divider
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(x + 24, y + 78);
-  ctx.lineTo(x + w - 24, y + 78);
+  ctx.moveTo(x + 24, y + 79.5);
+  ctx.lineTo(x + w - 24, y + 79.5);
   ctx.stroke();
 
   // Match stats rows
-  drawStatBar(ctx, x + 28, y + 96, w - 56, 'SHOTS', stats.homeShots, stats.awayShots, String(stats.homeShots), String(stats.awayShots));
-  drawStatBar(ctx, x + 28, y + 126, w - 56, 'POSSESSION', poss.home, poss.away, `${poss.home}%`, `${poss.away}%`);
-  drawStatBar(ctx, x + 28, y + 156, w - 56, 'PASSES', stats.homePasses, stats.awayPasses, String(stats.homePasses), String(stats.awayPasses));
+  drawStatBar(ctx, x + 28, y + 97, w - 56, 'SHOTS', stats.homeShots, stats.awayShots, String(stats.homeShots), String(stats.awayShots));
+  drawStatBar(ctx, x + 28, y + 127, w - 56, 'POSSESSION', poss.home, poss.away, `${poss.home}%`, `${poss.away}%`);
+  drawStatBar(ctx, x + 28, y + 157, w - 56, 'PASSES', stats.homePasses, stats.awayPasses, String(stats.homePasses), String(stats.awayPasses));
 
   // Replay prompt pill
-  ctx.fillStyle = 'rgba(30, 167, 253, 0.22)';
-  ctx.strokeStyle = 'rgba(124, 224, 255, 0.55)';
-  ctx.lineWidth = 1.2;
+  ctx.fillStyle = 'rgba(30, 167, 253, 0.25)';
+  ctx.strokeStyle = 'rgba(130, 228, 255, 0.65)';
+  ctx.lineWidth = 1.3;
   ctx.beginPath();
-  ctx.roundRect(width * 0.5 - 110, y + 180, 220, 26, 13);
+  ctx.roundRect(Math.round(width * 0.5 - 114) + 0.5, y + 180.5, 228, 26, 13);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#e8f6ff';
-  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.fillStyle = '#eff9ff';
+  ctx.font = '800 12px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('PRESS R OR CLICK TO PLAY AGAIN', width * 0.5, y + 194);
+  ctx.fillText('PRESS R OR CLICK TO PLAY AGAIN', Math.round(width * 0.5), y + 194);
 
   ctx.restore();
 }
@@ -185,21 +199,26 @@ function drawStatBar(ctx, x, y, w, label, homeVal, awayVal, homeTxt, awayTxt) {
   const homeFrac = homeVal / total;
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.font = '800 12.5px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(homeTxt, x, y);
   ctx.textAlign = 'right';
   ctx.fillText(awayTxt, x + w, y);
 
-  ctx.fillStyle = 'rgba(205, 225, 245, 0.78)';
-  ctx.font = '700 10.5px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(212, 232, 250, 0.82)';
+  ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(label, x + w * 0.5, y);
+  ctx.fillText(label, Math.round(x + w * 0.5), y);
 
   const barY = y + 9;
-  const barH = 5;
+  const barH = 6;
+  const split = Math.round(w * homeFrac);
   ctx.fillStyle = TEAMS.home.primary;
-  ctx.fillRect(x, barY, w * homeFrac - 1, barH);
+  ctx.beginPath();
+  ctx.roundRect(x, barY, Math.max(2, split - 1), barH, [3, 0, 0, 3]);
+  ctx.fill();
   ctx.fillStyle = TEAMS.away.primary;
-  ctx.fillRect(x + w * homeFrac + 1, barY, w * (1 - homeFrac) - 1, barH);
+  ctx.beginPath();
+  ctx.roundRect(x + split + 1, barY, Math.max(2, w - split - 1), barH, [0, 3, 3, 0]);
+  ctx.fill();
 }

@@ -17,8 +17,9 @@ import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
 import { applyShotScene, createRng, parseShotParams } from './shots.js';
 
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 const statusEl = document.getElementById('status');
+let currentDpr = 1;
 
 const { shot: shotName, seed } = parseShotParams();
 const rng = createRng(seed);
@@ -53,12 +54,16 @@ function announce(msg) {
 }
 
 function fitCanvas() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.max(1, window.innerWidth);
-  const h = Math.max(1, window.innerHeight);
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  currentDpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(window.innerWidth));
+  const h = Math.max(1, Math.round(window.innerHeight));
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  canvas.width = Math.round(w * currentDpr);
+  canvas.height = Math.round(h * currentDpr);
+  ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   resizeCamera(cam, w, h);
 }
 
@@ -192,10 +197,18 @@ function step(dt) {
 function render() {
   const W = cam.width;
   const H = cam.height;
+  ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.clearRect(0, 0, W, H);
 
-  const scoringTeam = world.celebration.flashIntensity > 0.05 ? world.celebration.teamId : null;
-  drawStadiumAndPitch(ctx, cam, world.fans, world.time, world.celebration.flashIntensity, scoringTeam);
+  const isFullTime = world.clock.phase === 'fulltime';
+  const ftWinner = isFullTime
+    ? (world.clock.score.home > world.clock.score.away ? 'home' : world.clock.score.away > world.clock.score.home ? 'away' : null)
+    : null;
+  const scoringTeam = world.celebration.flashIntensity > 0.05 ? world.celebration.teamId : ftWinner;
+  const crowdFlash = world.celebration.flashIntensity > 0.05 ? world.celebration.flashIntensity : (ftWinner ? 0.45 : 0);
+  drawStadiumAndPitch(ctx, cam, world.fans, world.time, crowdFlash, scoringTeam, isFullTime);
 
   // Draw goal back nets before entities so balls inside the goal sit authentically inside the net
   drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'back');
