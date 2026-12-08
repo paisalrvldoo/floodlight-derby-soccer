@@ -1,134 +1,218 @@
-// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s steps
-// (several in a slow frame, none in a fast one), and the renderer paints what is there. The game
-// moves between four screens: title, play, paused and game over.
-//
-// ?seed=N fixes the falling pattern. ?shot=start|play|end (with &seed=N) stages that scene
-// instead of running the loop, paints it twice and sets window.__shotReady for a screenshot.
-import { BEST_KEY, LIVES, STEP } from './config.js';
-import { createRandom } from './random.js';
-import { createWorld, EVENT_HIT, EVENT_OVER } from './world.js';
-import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-import { stageShot } from './shots.js';
+// Main game loop, simulation wiring, depth-sorted rendering, and shot-scene entry for FLOODLIGHT DERBY.
 
-/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
-const MAX_FRAME = 0.25;
-
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+import { MATCH } from './constants.js';
+import { createCamera, resizeCamera, triggerCameraShake, updateCameraShake } from './camera.js';
+import { createStadiumFans, drawGoal, drawStadiumAndPitch } from './pitchRenderer.js';
+import { createTeamPlayers, drawPlayer, resetPlayersForKickoff } from './playerSprites.js';
+import { createBall, drawBall, resetBall, updateBallPhysics } from './ballPhysics.js';
+import { createInput } from './input.js';
+import { findNearestHomePlayer, updateHumanControl } from './playerActions.js';
+import { updateTeamAI } from './teamAI.js';
+import { createMatchClock, createMatchStats, resetMatchClock, updateMatchClock } from './matchClock.js';
+import { drawScoreboardHud } from './scoreboardHud.js';
+import { createGoalCelebration, drawGoalCelebration, triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
+import { createCrowdAudio } from './crowdAudio.js';
+import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
+import { applyShotScene, createRng, parseShotParams } from './shots.js';
 
 const canvas = document.getElementById('game');
-const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
-const renderer = createRenderer(canvas);
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
 
-function readBest() {
-  try {
-    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
-  } catch {
-    return 0;
-  }
+const { shot: shotName, seed } = parseShotParams();
+const rng = createRng(seed);
+const cam = createCamera(window.innerWidth, window.innerHeight);
+const input = createInput(canvas);
+const audio = createCrowdAudio();
+
+const world = {
+  rng,
+  time: 0,
+  shotMode: false,
+  fans: createStadiumFans(rng),
+  players: createTeamPlayers(),
+  ball: createBall(),
+  clock: createMatchClock(),
+  stats: createMatchStats(),
+  celebration: createGoalCelebration(),
+  controlledId: 'home_9',
+  passTargetId: null,
+  aimAngle: 0,
+  shotCharge: 0,
+};
+
+function announce(msg) {
+  if (statusEl) statusEl.textContent = msg;
 }
 
-function saveBest(value) {
-  try {
-    window.localStorage.setItem(BEST_KEY, String(value));
-  } catch {
-    // Storage can be off (private windows): the best score then lasts this visit only.
-  }
+function fitCanvas() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, window.innerWidth);
+  const h = Math.max(1, window.innerHeight);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  resizeCamera(cam, w, h);
 }
 
-function runShot(name) {
-  const scene = stageShot(name, world);
-  let painted = 0;
-  function paint() {
-    renderer.draw(world.state, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 2) requestAnimationFrame(paint);
-    else window.__shotReady = true;
-  }
-  requestAnimationFrame(paint);
+function startNewMatch() {
+  audio.unlock();
+  resetMatchClock(world.clock, world.stats);
+  resetPlayersForKickoff(world.players, 'home');
+  resetBall(world.ball, 0, 0);
+  world.celebration.active = false;
+  world.celebration.particles.length = 0;
+  world.controlledId = 'home_9';
+  world.shotCharge = 0;
+  announce('Kick off: Harbor Kites versus Ember Foxes');
 }
 
-function runGame() {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE;
-  let best = readBest();
-  let accumulator = 0;
-  let last = performance.now();
+function setupKickoff(team) {
+  resetPlayersForKickoff(world.players, team);
+  resetBall(world.ball, 0, 0);
+  world.controlledId = findNearestHomePlayer(world.players, 0, 0)?.id ?? 'home_9';
+  world.shotCharge = 0;
+}
 
-  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
-  function announce(message) {
-    status.textContent = message;
+function step(dt) {
+  world.time += dt;
+  updateCameraShake(cam, dt, world.rng);
+  updateGoalCelebration(world.celebration, dt);
+
+  if (world.shotMode) return;
+
+  if (world.clock.phase === 'title') {
+    if (input.state.startPressed) startNewMatch();
+    input.consumeFrameEvents();
+    return;
   }
 
-  function startGame() {
-    world.reset();
-    accumulator = 0;
-    screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives.`);
+  if (world.clock.phase === 'fulltime') {
+    if (input.state.restartPressed || input.state.startPressed) startNewMatch();
+    input.consumeFrameEvents();
+    return;
   }
 
-  function endGame() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) {
-      best = world.state.score;
-      saveBest(best);
-    }
-    announce(`Game over. Score ${world.state.score}. Best ${best}.`);
-  }
+  const events = {};
+  updateMatchClock(world.clock, world.stats, world.ball, dt, events);
 
-  function handleActions() {
-    const actions = input.takeActions();
-    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) startGame();
-    else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
-      screen = SCREEN_PLAY;
-      announce('Playing.');
+  if (events.whistle) {
+    audio.playWhistle(events.whistle);
+    if (events.whistle === 'fulltime') {
+      announce(`Full time. Harbor Kites ${world.clock.score.home}, Ember Foxes ${world.clock.score.away}.`);
     }
   }
+  if (events.resetKickoff) setupKickoff(events.resetKickoff);
 
-  function step() {
-    if (screen === SCREEN_TITLE) {
-      world.step(STEP, 0, true);
-      return;
+  if (world.clock.phase === 'playing') {
+    updateHumanControl(world, input, cam, dt, events);
+    updateTeamAI(world, dt, events);
+    updateBallPhysics(world.ball, world.players, dt, events);
+
+    if (events.pass) audio.playPass();
+    if (events.shot) audio.playKick(0.9);
+    if (events.tackle) audio.playTackle();
+    if (events.postHit) {
+      audio.playPostHit();
+      triggerCameraShake(cam, 0.2);
     }
-    const events = world.step(STEP, input.direction(), false);
-    if (events & EVENT_OVER) endGame();
-    else if (events & EVENT_HIT) announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`);
-  }
+    if (events.save) audio.playKick(0.5);
 
-  function frame(now) {
-    requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
-    last = now;
-    handleActions();
-    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
-      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
-        step();
-        accumulator -= STEP;
+    if (events.goal) {
+      const scoringTeam = events.goal;
+      world.clock.score[scoringTeam]++;
+      world.clock.phase = 'goal';
+      world.clock.phaseTimer = MATCH.goalCelebrateSec;
+      world.clock.kickoffTeam = scoringTeam === 'home' ? 'away' : 'home';
+      world.shotCharge = 0;
+
+      const scorer = (world.ball.lastTouchPlayer && world.ball.lastTouchPlayer.team === scoringTeam)
+        ? world.ball.lastTouchPlayer
+        : world.players.find((p) => p.team === scoringTeam && p.role === 'att');
+
+      for (const p of world.players) {
+        if (p.team === scoringTeam) p.celebrate = 1;
       }
-    } else {
-      accumulator = 0;
+
+      const goalSide = scoringTeam === 'home' ? 1 : -1;
+      triggerGoalCelebration(world.celebration, scoringTeam, scorer, cam, goalSide, world.rng);
+      triggerCameraShake(cam, 0.35);
+      audio.playGoalRoar();
+      announce(`Goal for ${scoringTeam === 'home' ? 'Harbor Kites' : 'Ember Foxes'}! Score ${world.clock.score.home} to ${world.clock.score.away}.`);
     }
-    renderer.draw(world.state, screen, best);
+  } else if (world.clock.phase === 'goal') {
+    updateBallPhysics(world.ball, world.players, dt, events);
+    for (const p of world.players) {
+      if (p.celebrate > 0) p.runPhase += dt * 7;
+    }
   }
 
-  // Leaving the tab pauses a running game rather than letting blocks fall unseen.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && screen === SCREEN_PLAY) {
-      screen = SCREEN_PAUSED;
-      announce('Paused.');
-    }
-  });
-
-  announce('Block Dodger. Press Space or click to start.');
-  requestAnimationFrame(frame);
+  input.consumeFrameEvents();
 }
 
-if (shot) runShot(shot);
-else runGame();
+function render() {
+  const W = cam.width;
+  const H = cam.height;
+  ctx.clearRect(0, 0, W, H);
+
+  drawStadiumAndPitch(ctx, cam, world.fans, world.time, world.celebration.flashIntensity);
+
+  // Draw goal back nets before entities so balls inside the goal sit authentically inside the net
+  drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'back');
+  drawGoal(ctx, cam, 1, world.ball.netBulgeRight, 'back');
+
+  // Depth-sort all players and ball by ground Y coordinate (back to front)
+  const drawList = [
+    ...world.players.map((p) => ({ kind: 'player', y: p.y, ref: p })),
+    { kind: 'ball', y: world.ball.y + 0.15, ref: world.ball },
+  ];
+  drawList.sort((a, b) => a.y - b.y);
+
+  for (const item of drawList) {
+    if (item.kind === 'ball') {
+      drawBall(ctx, cam, item.ref);
+    } else {
+      const p = item.ref;
+      const isControlled = p.id === world.controlledId && world.clock.phase !== 'title';
+      drawPlayer(ctx, cam, p, {
+        isControlled,
+        isPassTarget: p.id === world.passTargetId && !isControlled && world.clock.phase === 'playing',
+        aimAngle: world.aimAngle,
+        shotCharge: isControlled ? world.shotCharge : 0,
+        tackleActive: p.tackleTimer > 0,
+      });
+    }
+  }
+
+  // Draw goal front posts, crossbars, and near side-nets over interior entities
+  drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'front');
+  drawGoal(ctx, cam, 1, world.ball.netBulgeRight, 'front');
+
+  drawGoalCelebration(ctx, W, H, world.celebration);
+  drawScoreboardHud(ctx, W, H, world);
+
+  if (world.clock.phase === 'title') {
+    drawTitleScreen(ctx, W, H, world.time);
+  } else if (world.clock.phase === 'fulltime') {
+    drawFullTimeScreen(ctx, W, H, world);
+  }
+}
+
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+resetPlayersForKickoff(world.players, 'home');
+
+if (shotName) {
+  applyShotScene(world, cam, shotName, rng);
+  render();
+} else {
+  let last = performance.now();
+  const loop = (now) => {
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    step(dt);
+    render();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
