@@ -102,7 +102,7 @@ function drawTopLeftScoreboard(ctx, clock) {
 }
 
 function drawControlledOverheadMarker(ctx, cam, player, shotCharge) {
-  const top = worldToScreen(cam, player.x, player.y, 7.0);
+  const top = worldToScreen(cam, player.x, player.y, 7.9);
   if (!top.visible) return;
 
   const label = `#${player.number} ${player.name}`;
@@ -254,8 +254,8 @@ function drawPlayerMeters(ctx, height, player, shotCharge) {
   ctx.fillRect(barX, y + 23, barW * Math.max(0, Math.min(1, player.stamina)), 8);
 
   // Shot power bar
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.fillRect(barX, y + 37, barW, 9);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(barX, y + 36, barW, 10);
   const pwr = Math.max(0, Math.min(1, shotCharge));
   if (pwr > 0.01) {
     const pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
@@ -263,7 +263,10 @@ function drawPlayerMeters(ctx, height, player, shotCharge) {
     pg.addColorStop(0.55, '#ffd54f');
     pg.addColorStop(1, '#ff5722');
     ctx.fillStyle = pg;
-    ctx.fillRect(barX, y + 37, barW * pwr, 9);
+    ctx.fillRect(barX, y + 36, barW * pwr, 10);
+    ctx.strokeStyle = 'rgba(255, 240, 175, 0.85)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(barX, y + 36, barW * pwr, 10);
   }
   ctx.restore();
 }

@@ -23,18 +23,25 @@ export function updateStadium3D(stadium, time, celebration) {
   const excited = celebration.active ? 1.0 : 0.14;
   const jumpAmp = celebration.active ? 1.05 : 0.14;
 
-  // Update crowd vertical bounce (especially energetic on goals!)
+  // Update crowd vertical bounce (both torsos and heads jump on goals!)
   for (let i = 0; i < crowd.count; i++) {
     const b = crowd.base[i];
     const wave = Math.sin(time * (celebration.active ? 10.5 : 2.6) + b.phase);
     const hop = Math.max(0, wave) * jumpAmp * b.enthusiasm;
     _dummy.position.set(b.x, b.y + hop, b.z);
     _dummy.rotation.set(0, b.rotY, 0);
-    _dummy.scale.set(1, 1 + hop * 0.12, 1);
+    _dummy.scale.set(1, 1 + hop * 0.1, 1);
     _dummy.updateMatrix();
     crowd.mesh.setMatrixAt(i, _dummy.matrix);
+
+    _dummy.position.set(b.x, b.y + 0.98 + hop, b.z);
+    _dummy.rotation.set(0, 0, 0);
+    _dummy.scale.set(1, 1, 1);
+    _dummy.updateMatrix();
+    crowd.headMesh.setMatrixAt(i, _dummy.matrix);
   }
   crowd.mesh.instanceMatrix.needsUpdate = true;
+  crowd.headMesh.instanceMatrix.needsUpdate = true;
 
   // Camera flash sparkles across the stands (intense burst during goals)
   const flashBoost = celebration.flashIntensity ?? 0;
@@ -158,27 +165,27 @@ function buildFloodlights(group) {
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffdf2 });
 
   const towers = [
-    [-64, -44],
-    [64, -44],
-    [-68, 38],
-    [68, 38],
+    [-58, -45, 25.5],
+    [58, -45, 25.5],
+    [-68, 38, 32],
+    [68, 38, 32],
   ];
   const sprites = [];
 
-  for (const [tx, tz] of towers) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.05, 34, 8), poleMat);
-    pole.position.set(tx, 17, tz);
+  for (const [tx, tz, th] of towers) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.05, th, 8), poleMat);
+    pole.position.set(tx, th * 0.5, tz);
     group.add(pole);
 
     const bank = new THREE.Group();
-    bank.position.set(tx, 34, tz);
+    bank.position.set(tx, th, tz);
     bank.lookAt(0, 0, 0);
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.4, 1.2), headMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.4, 1.3), headMat);
     bank.add(frame);
 
-    const lamps = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 3.4), lampMat);
-    lamps.position.z = 0.65;
+    const lamps = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.4), lampMat);
+    lamps.position.z = 0.7;
     bank.add(lamps);
     group.add(bank);
 
@@ -187,10 +194,10 @@ function buildFloodlights(group) {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: 0.82,
+      opacity: 0.88,
     }));
-    sp.position.set(tx * 0.97, 34, tz * 0.97);
-    sp.scale.set(28, 28, 1);
+    sp.position.set(tx * 0.96, th, tz * 0.96);
+    sp.scale.set(27, 27, 1);
     group.add(sp);
     sprites.push(sp);
   }
@@ -225,14 +232,14 @@ function buildCrowd(group, rng) {
     colors.push(palette[Math.floor(rng() * palette.length)]);
   };
 
-  // Far stand spectators
+  // Far stand spectators (denser rows)
   for (let t = 0; t < 6; t++) {
-    const y = 2.9 + t * 2.1;
+    const y = 2.6 + t * 2.1;
     const z = -42 - t * 3.2;
-    for (let x = -62; x <= 62; x += 2.35) {
-      if (rng() < 0.14) continue;
+    for (let x = -62; x <= 62; x += 1.95) {
+      if (rng() < 0.1) continue;
       const pal = x < -8 ? homeCols : x > 8 ? awayCols : mixCols;
-      pushFan(x + (rng() - 0.5) * 0.7, y, z + (rng() - 0.5) * 0.5, 0, pal);
+      pushFan(x + (rng() - 0.5) * 0.55, y, z + (rng() - 0.5) * 0.45, 0, pal);
     }
   }
 
@@ -240,19 +247,24 @@ function buildCrowd(group, rng) {
   for (const s of [-1, 1]) {
     const pal = s < 0 ? homeCols : awayCols;
     for (let t = 0; t < 5; t++) {
-      const y = 2.7 + t * 2.0;
+      const y = 2.45 + t * 2.0;
       const x = s * (65.5 + t * 3.1);
-      for (let z = -34; z <= 30; z += 2.5) {
-        if (rng() < 0.16) continue;
-        pushFan(x + (rng() - 0.5) * 0.5, y, z + (rng() - 0.5) * 0.7, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal);
+      for (let z = -34; z <= 30; z += 2.1) {
+        if (rng() < 0.12) continue;
+        pushFan(x + (rng() - 0.5) * 0.45, y, z + (rng() - 0.5) * 0.55, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal);
       }
     }
   }
 
-  const geo = new THREE.BoxGeometry(1.05, 1.85, 0.72);
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 });
+  const geo = new THREE.BoxGeometry(1.0, 1.38, 0.66);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.05 });
   const mesh = new THREE.InstancedMesh(geo, mat, base.length);
+  const headGeo = new THREE.SphereGeometry(0.42, 7, 6);
+  const headMat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
+  const headMesh = new THREE.InstancedMesh(headGeo, headMat, base.length);
+  const skinCols = [0xe8bc9c, 0xc78d68, 0xf2ccb0, 0x9b6444, 0xd9a27e];
   const c = new THREE.Color();
+
   for (let i = 0; i < base.length; i++) {
     const b = base[i];
     _dummy.position.set(b.x, b.y, b.z);
@@ -261,12 +273,21 @@ function buildCrowd(group, rng) {
     _dummy.updateMatrix();
     mesh.setMatrixAt(i, _dummy.matrix);
     mesh.setColorAt(i, c.setHex(colors[i]));
+
+    _dummy.position.set(b.x, b.y + 0.98, b.z);
+    _dummy.rotation.set(0, 0, 0);
+    _dummy.updateMatrix();
+    headMesh.setMatrixAt(i, _dummy.matrix);
+    headMesh.setColorAt(i, c.setHex(skinCols[i % skinCols.length]));
   }
   mesh.instanceMatrix.needsUpdate = true;
   mesh.instanceColor.needsUpdate = true;
+  headMesh.instanceMatrix.needsUpdate = true;
+  headMesh.instanceColor.needsUpdate = true;
   group.add(mesh);
+  group.add(headMesh);
 
-  return { mesh, base, count: base.length };
+  return { mesh, headMesh, base, count: base.length };
 }
 
 function buildStandFlashes(group, rng) {

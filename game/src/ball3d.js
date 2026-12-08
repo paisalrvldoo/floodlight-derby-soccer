@@ -2,7 +2,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 
-const BALL_VIS_R = 1.38;
+const BALL_VIS_R = 1.48;
 const MAX_TRAIL = 16;
 
 export function createBall3D(scene) {
@@ -73,7 +73,7 @@ export function syncBall3D(ball3d, ball) {
       bead.position.set(pt.x, BALL_VIS_R * 0.9 + pt.z, pt.y);
       bead.scale.setScalar(rad);
       bead.material.color.copy(color);
-      bead.material.opacity = t * 0.44;
+      bead.material.opacity = t * 0.62;
     } else {
       bead.visible = false;
     }

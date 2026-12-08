@@ -319,7 +319,7 @@ function applyNetBulge(goal, bulge, side, impactY, impactZ, time) {
       const edgeMask = Math.cos((bx / (W * 0.5)) * Math.PI * 0.48) * Math.cos((by / (H * 0.5)) * Math.PI * 0.48);
       const ripple = 1 + Math.sin(time * 24 - dist * 1.4) * 0.16;
       // Local -Z pushes outward away from the pitch for both left & right rotated planes
-      bz = -bulge * 2.6 * Math.max(0, edgeMask) * (0.35 + 0.65 * falloff) * ripple;
+      bz = -bulge * 3.8 * Math.max(0, edgeMask) * (0.38 + 0.62 * falloff) * ripple;
     }
     pos.setZ(i, bz);
   }

@@ -127,12 +127,12 @@ export function syncPlayerMeshes(playerRig, players, world) {
     if (p.diveTimer > 0) {
       const dir = p.diveDir || 1;
       const sideSign = p.team === 'home' ? 1 : -1;
-      rig.body.position.y = 1.6;
-      rig.body.rotation.z = sideSign * dir * 1.18;
-      rig.armL.rotation.x = -2.6;
-      rig.armR.rotation.x = -2.6;
-      rig.legL.rotation.x = 0.35;
-      rig.legR.rotation.x = -0.25;
+      rig.body.position.y = 1.9;
+      rig.body.rotation.z = sideSign * dir * 1.32;
+      rig.armL.rotation.x = -2.85;
+      rig.armR.rotation.x = -2.85;
+      rig.legL.rotation.x = 0.42;
+      rig.legR.rotation.x = -0.32;
       continue;
     }
 
@@ -175,6 +175,7 @@ function buildSinglePlayer(p, shadowGeo, shadowMat, ringGeo, arrowGeo) {
   const socksHex = isGk ? team.gkPrimary : team.socks;
 
   const root = new THREE.Group();
+  root.scale.setScalar(1.14);
 
   const shadow = new THREE.Mesh(shadowGeo, shadowMat);
   shadow.rotation.x = -Math.PI / 2;

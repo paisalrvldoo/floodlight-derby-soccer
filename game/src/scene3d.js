@@ -113,9 +113,9 @@ export function setWideBroadcastCamera(cam) {
   cam.wideMode = true;
   cam.followX = 0;
   cam.followZ = 0;
-  cam.camera.fov = 38;
-  cam.camera.position.set(0, 53, 93);
-  cam.camera.lookAt(0, 0, -2.5);
+  cam.camera.fov = 39;
+  cam.camera.position.set(0, 53, 102);
+  cam.camera.lookAt(0, 1.4, -4.5);
   cam.camera.updateProjectionMatrix();
   cam.camera.updateMatrixWorld();
 }
@@ -132,8 +132,8 @@ export function updateBroadcastCamera(cam, ball, dt, rng) {
   }
 
   if (cam.wideMode) {
-    cam.camera.position.set(cam.shakeX, 53 + cam.shakeY, 93);
-    cam.camera.lookAt(cam.shakeX * 0.4, 0, -2.5);
+    cam.camera.position.set(cam.shakeX, 53 + cam.shakeY, 102);
+    cam.camera.lookAt(cam.shakeX * 0.4, 1.4, -4.5);
     cam.camera.updateMatrixWorld();
     return;
   }
