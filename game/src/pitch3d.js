@@ -329,7 +329,7 @@ function buildGoal(side, baseNetTex) {
   backBot.position.set(gx + side * D, 0.16, 0);
   g.add(backBot);
 
-  // Back net mesh with subdivs for live bulge/ripple animation
+  // Back net mesh with fine subdivs for dramatic live bulge/ripple animation
   const backTex = baseNetTex.clone();
   backTex.needsUpdate = true;
   backTex.repeat.set(4.5, 2.0);
@@ -340,7 +340,7 @@ function buildGoal(side, baseNetTex) {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const backGeo = new THREE.PlaneGeometry(W, H, 14, 7);
+  const backGeo = new THREE.PlaneGeometry(W, H, 22, 10);
   const backNet = new THREE.Mesh(backGeo, netMat);
   backNet.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
   backNet.position.set(gx + side * D, H * 0.5, 0);
@@ -365,16 +365,18 @@ function buildGoal(side, baseNetTex) {
   const topTex = baseNetTex.clone();
   topTex.needsUpdate = true;
   topTex.repeat.set(1.5, 4.5);
+  const topGeo = new THREE.PlaneGeometry(D, W, 6, 18);
   const topNet = new THREE.Mesh(
-    new THREE.PlaneGeometry(D, W),
-    new THREE.MeshBasicMaterial({ map: topTex, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }),
+    topGeo,
+    new THREE.MeshBasicMaterial({ map: topTex, transparent: true, opacity: 0.84, side: THREE.DoubleSide, depthWrite: false }),
   );
   topNet.rotation.x = -Math.PI / 2;
   topNet.position.set(gx + side * D * 0.5, H, 0);
   g.add(topNet);
 
   const basePositions = new Float32Array(backGeo.attributes.position.array);
-  return { group: g, backGeo, basePositions };
+  const topBasePositions = new Float32Array(topGeo.attributes.position.array);
+  return { group: g, backGeo, basePositions, topGeo, topBasePositions };
 }
 
 function applyNetBulge(goal, bulge, side, impactY, impactZ, time) {
@@ -382,6 +384,7 @@ function applyNetBulge(goal, bulge, side, impactY, impactZ, time) {
   const base = goal.basePositions;
   const W = PITCH.goalHalfY * 2;
   const H = GOAL_VIS_H;
+  const D = PITCH.goalDepth;
 
   for (let i = 0; i < pos.count; i++) {
     const bx = base[i * 3];
@@ -391,15 +394,37 @@ function applyNetBulge(goal, bulge, side, impactY, impactZ, time) {
       const worldZ = side > 0 ? bx : -bx;
       const worldY = by + H * 0.5;
       const dist = Math.hypot(worldZ - impactY, worldY - Math.min(H - 0.5, Math.max(0.5, impactZ)));
-      const falloff = Math.exp(-(dist * dist) / 22);
-      const edgeMask = Math.cos((bx / (W * 0.5)) * Math.PI * 0.48) * Math.cos((by / (H * 0.5)) * Math.PI * 0.48);
-      const ripple = 1 + Math.sin(time * 24 - dist * 1.4) * 0.16;
-      // Local -Z pushes outward away from the pitch for both left & right rotated planes
-      bz = -bulge * 3.8 * Math.max(0, edgeMask) * (0.38 + 0.62 * falloff) * ripple;
+      const falloff = Math.exp(-(dist * dist) / 14);
+      const edgeMask = Math.cos((bx / (W * 0.5)) * Math.PI * 0.46) * Math.cos((by / (H * 0.5)) * Math.PI * 0.44);
+      const ripple = 1 + Math.sin(time * 22 - dist * 1.3) * 0.14;
+      // Local -Z pushes outward away from the pitch into a visible pocket behind the ball
+      bz = -bulge * 6.2 * Math.max(0, edgeMask) * (0.28 + 0.72 * falloff) * ripple;
     }
     pos.setZ(i, bz);
   }
   pos.needsUpdate = true;
+
+  // Billow the top net gently upward & outward near the back edge to match the back-net pocket
+  const tPos = goal.topGeo.attributes.position;
+  const tBase = goal.topBasePositions;
+  for (let i = 0; i < tPos.count; i++) {
+    const lx = tBase[i * 3];
+    const ly = tBase[i * 3 + 1];
+    let dx = 0;
+    let dz = 0;
+    if (bulge > 0.01) {
+      const backFrac = side > 0 ? (lx + D * 0.5) / D : (D * 0.5 - lx) / D;
+      const worldZ = -ly;
+      const lateral = Math.exp(-((worldZ - impactY) * (worldZ - impactY)) / 24);
+      const sideMask = Math.cos((ly / (W * 0.5)) * Math.PI * 0.46);
+      const curve = Math.max(0, sideMask) * backFrac * backFrac;
+      dx = side * bulge * 2.4 * curve * (0.35 + 0.65 * lateral);
+      dz = bulge * 1.15 * Math.sin(backFrac * Math.PI) * Math.max(0, sideMask) * (0.4 + 0.6 * lateral);
+    }
+    tPos.setX(i, lx + dx);
+    tPos.setZ(i, dz);
+  }
+  tPos.needsUpdate = true;
 }
 
 function addCornerFlags(group) {

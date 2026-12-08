@@ -21,17 +21,30 @@ export function createStadium3D(scene, rng, renderer) {
 
 export function updateStadium3D(stadium, time, celebration) {
   const { crowd, flashes } = stadium;
-  const excited = celebration.active ? 1.0 : 0.14;
-  const jumpAmp = celebration.active ? 1.05 : 0.14;
+  const active = Boolean(celebration.active);
+  const scoringTeam = celebration.teamId || 'home';
+  const excited = active ? 1.0 : 0.14;
 
-  // Update crowd vertical bounce (both torsos and heads jump on goals!)
+  // Update crowd jump, raised arms, and waving team scarves (strongest in scoring team's section)
+  crowd.scarfMesh.visible = active;
+  const scarfColA = scoringTeam === 'home' ? 0x2ec8ff : 0xff6e24;
+  const scarfColB = scoringTeam === 'home' ? 0xffffff : 0xffcf56;
+  const tmpCol = new THREE.Color();
+
   for (let i = 0; i < crowd.count; i++) {
     const b = crowd.base[i];
-    const wave = Math.sin(time * (celebration.active ? 10.5 : 2.6) + b.phase);
-    const hop = Math.max(0, wave) * jumpAmp * b.enthusiasm;
+    const cheering = active && (
+      (scoringTeam === 'home' && (b.section === 'home' || b.cheerHome)) ||
+      (scoringTeam === 'away' && (b.section === 'away' || (!b.cheerHome && b.section === 'mix')))
+    );
+    const wave = Math.sin(time * (cheering ? 10.8 : 2.6) + b.phase);
+    const hop = cheering
+      ? (0.68 + Math.max(0, wave) * 1.95) * b.enthusiasm
+      : Math.max(0, wave) * (active ? 0.12 : 0.14) * b.enthusiasm;
+
     _dummy.position.set(b.x, b.y + hop, b.z);
     _dummy.rotation.set(0, b.rotY, 0);
-    _dummy.scale.set(1, 1 + hop * 0.1, 1);
+    _dummy.scale.set(1, 1 + hop * 0.08, 1);
     _dummy.updateMatrix();
     crowd.mesh.setMatrixAt(i, _dummy.matrix);
 
@@ -40,20 +53,62 @@ export function updateStadium3D(stadium, time, celebration) {
     _dummy.scale.set(1, 1, 1);
     _dummy.updateMatrix();
     crowd.headMesh.setMatrixAt(i, _dummy.matrix);
+
+    // Local right vector for fan facing rotY
+    const cosR = Math.cos(b.rotY);
+    const sinR = Math.sin(b.rotY);
+    const armOut = cheering ? 0.82 : 0.66;
+    const armY = cheering ? b.y + hop + 1.38 : b.y + hop + 0.04;
+    const armTilt = cheering ? 0.34 : 0.06;
+
+    _dummy.position.set(b.x - cosR * armOut, armY, b.z + sinR * armOut);
+    _dummy.rotation.set(0, b.rotY, armTilt);
+    _dummy.scale.set(1, cheering ? 1.18 : 0.92, 1);
+    _dummy.updateMatrix();
+    crowd.armLMesh.setMatrixAt(i, _dummy.matrix);
+
+    _dummy.position.set(b.x + cosR * armOut, armY, b.z - sinR * armOut);
+    _dummy.rotation.set(0, b.rotY, -armTilt);
+    _dummy.scale.set(1, cheering ? 1.18 : 0.92, 1);
+    _dummy.updateMatrix();
+    crowd.armRMesh.setMatrixAt(i, _dummy.matrix);
+
+    if (active) {
+      if (cheering && b.hasScarf) {
+        const sway = Math.sin(time * 9.5 + b.phase) * 0.22;
+        _dummy.position.set(b.x, b.y + hop + 2.02, b.z);
+        _dummy.rotation.set(0, b.rotY, sway);
+        _dummy.scale.set(1, 1, 1);
+        _dummy.updateMatrix();
+        crowd.scarfMesh.setMatrixAt(i, _dummy.matrix);
+        crowd.scarfMesh.setColorAt(i, tmpCol.setHex(i % 2 === 0 ? scarfColA : scarfColB));
+      } else {
+        _dummy.position.set(0, -50, 0);
+        _dummy.scale.set(0, 0, 0);
+        _dummy.updateMatrix();
+        crowd.scarfMesh.setMatrixAt(i, _dummy.matrix);
+      }
+    }
   }
   crowd.mesh.instanceMatrix.needsUpdate = true;
   crowd.headMesh.instanceMatrix.needsUpdate = true;
+  crowd.armLMesh.instanceMatrix.needsUpdate = true;
+  crowd.armRMesh.instanceMatrix.needsUpdate = true;
+  if (active) {
+    crowd.scarfMesh.instanceMatrix.needsUpdate = true;
+    if (crowd.scarfMesh.instanceColor) crowd.scarfMesh.instanceColor.needsUpdate = true;
+  }
 
-  // Camera flash sparkles across the stands (lively sparkles in live play + surge on goals)
+  // Camera flash sparkles across the stands (subtle in live play + dramatic burst on goals)
   const flashBoost = celebration.flashIntensity ?? 0;
   for (let i = 0; i < flashes.length; i++) {
     const f = flashes[i];
     const pulse = Math.sin(time * f.speed + f.phase);
-    const thresh = flashBoost > 0.1 ? 0.36 : 0.72;
+    const thresh = flashBoost > 0.1 ? 0.18 : 0.78;
     const on = pulse > thresh ? (pulse - thresh) / (1 - thresh) : 0;
-    const sc = on * (2.5 + flashBoost * 2.8);
+    const sc = on * (flashBoost > 0.1 ? 3.2 + flashBoost * 4.4 : 2.3);
     f.sprite.scale.set(sc, sc, 1);
-    f.sprite.material.opacity = on * (0.85 + excited * 0.15);
+    f.sprite.material.opacity = on * (0.88 + excited * 0.12);
   }
 }
 
@@ -347,9 +402,16 @@ function buildCrowd(group, rng) {
   const awayCols = [0xff6422, 0xffa74f, 0x262a33, 0xd43f0c, 0xf0e4d8];
   const mixCols = [0x1ea7fd, 0xff6422, 0xf2f8ff, 0xffd54f, 0x526580];
 
-  const pushFan = (x, y, z, rotY, palette) => {
-    base.push({ x, y, z, rotY, phase: rng() * Math.PI * 2, enthusiasm: 0.7 + rng() * 0.6 });
-    colors.push(palette[Math.floor(rng() * palette.length)]);
+  const pushFan = (x, y, z, rotY, palette, section) => {
+    const col = palette[Math.floor(rng() * palette.length)];
+    base.push({
+      x, y, z, rotY, section,
+      cheerHome: section === 'home' || (section === 'mix' && (col === 0x1ea7fd || col === 0xf2f8ff)),
+      hasScarf: rng() < 0.62,
+      phase: rng() * Math.PI * 2,
+      enthusiasm: 0.75 + rng() * 0.65,
+    });
+    colors.push(col);
   };
 
   // Far stand spectators (4 dense rows matching full-width stand)
@@ -358,20 +420,22 @@ function buildCrowd(group, rng) {
     const z = -41.2 - t * 3.1;
     for (let x = -78; x <= 78; x += 1.85) {
       if (rng() < 0.08) continue;
-      const pal = x < -8 ? homeCols : x > 8 ? awayCols : mixCols;
-      pushFan(x + (rng() - 0.5) * 0.5, y, z + (rng() - 0.5) * 0.4, 0, pal);
+      const section = x < -6 ? 'home' : x > 10 ? 'away' : 'mix';
+      const pal = section === 'home' ? homeCols : section === 'away' ? awayCols : mixCols;
+      pushFan(x + (rng() - 0.5) * 0.5, y, z + (rng() - 0.5) * 0.4, 0, pal, section);
     }
   }
 
   // Left & right end stand spectators (set back cleanly behind goals)
   for (const s of [-1, 1]) {
+    const section = s < 0 ? 'home' : 'away';
     const pal = s < 0 ? homeCols : awayCols;
     for (let t = 0; t < 4; t++) {
       const y = 2.35 + t * 1.95;
       const x = s * (68.6 + t * 3.1);
       for (let z = -34; z <= 30; z += 2.0) {
         if (rng() < 0.1) continue;
-        pushFan(x + (rng() - 0.5) * 0.45, y, z + (rng() - 0.5) * 0.5, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal);
+        pushFan(x + (rng() - 0.5) * 0.45, y, z + (rng() - 0.5) * 0.5, s < 0 ? Math.PI / 2 : -Math.PI / 2, pal, section);
       }
     }
   }
@@ -382,6 +446,14 @@ function buildCrowd(group, rng) {
   const headGeo = new THREE.SphereGeometry(0.42, 7, 6);
   const headMat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
   const headMesh = new THREE.InstancedMesh(headGeo, headMat, base.length);
+  const armGeo = new THREE.BoxGeometry(0.32, 1.05, 0.32);
+  const armMat = new THREE.MeshStandardMaterial({ roughness: 0.72 });
+  const armLMesh = new THREE.InstancedMesh(armGeo, armMat, base.length);
+  const armRMesh = new THREE.InstancedMesh(armGeo, armMat, base.length);
+  const scarfGeo = new THREE.BoxGeometry(2.25, 0.46, 0.18);
+  const scarfMat = new THREE.MeshBasicMaterial({ map: createScarfTexture() });
+  const scarfMesh = new THREE.InstancedMesh(scarfGeo, scarfMat, base.length);
+  scarfMesh.visible = false;
   const skinCols = [0xe8bc9c, 0xc78d68, 0xf2ccb0, 0x9b6444, 0xd9a27e];
   const c = new THREE.Color();
 
@@ -393,6 +465,12 @@ function buildCrowd(group, rng) {
     _dummy.updateMatrix();
     mesh.setMatrixAt(i, _dummy.matrix);
     mesh.setColorAt(i, c.setHex(colors[i]));
+    armLMesh.setMatrixAt(i, _dummy.matrix);
+    armLMesh.setColorAt(i, c);
+    armRMesh.setMatrixAt(i, _dummy.matrix);
+    armRMesh.setColorAt(i, c);
+    scarfMesh.setMatrixAt(i, _dummy.matrix);
+    scarfMesh.setColorAt(i, c.setHex(0xffffff));
 
     _dummy.position.set(b.x, b.y + 0.98, b.z);
     _dummy.rotation.set(0, 0, 0);
@@ -400,24 +478,37 @@ function buildCrowd(group, rng) {
     headMesh.setMatrixAt(i, _dummy.matrix);
     headMesh.setColorAt(i, c.setHex(skinCols[i % skinCols.length]));
   }
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.needsUpdate = true;
-  headMesh.instanceMatrix.needsUpdate = true;
-  headMesh.instanceColor.needsUpdate = true;
-  group.add(mesh);
-  group.add(headMesh);
+  for (const m of [mesh, headMesh, armLMesh, armRMesh, scarfMesh]) {
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    group.add(m);
+  }
 
-  return { mesh, headMesh, base, count: base.length };
+  return { mesh, headMesh, armLMesh, armRMesh, scarfMesh, base, count: base.length };
+}
+
+function createScarfTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 32;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 128, 32);
+  ctx.fillStyle = 'rgba(20, 48, 86, 0.42)';
+  for (let x = 8; x < 128; x += 28) ctx.fillRect(x, 0, 12, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function buildStandFlashes(group, rng) {
   const tex = createStarGlowTexture('#ffffff', '#b5ebff');
   const flashes = [];
-  for (let i = 0; i < 58; i++) {
-    const onFar = i < 40;
-    const side = i % 2 === 0 ? -1 : 1;
-    const x = onFar ? (rng() - 0.5) * 140 : side * (69 + rng() * 10);
-    const y = 3.2 + rng() * 7.2;
+  for (let i = 0; i < 88; i++) {
+    const onFar = i < 62;
+    const side = i % 3 === 0 ? 1 : -1;
+    const x = onFar ? (rng() - 0.5) * 144 : side * (69 + rng() * 10);
+    const y = 3.2 + rng() * 7.6;
     const z = onFar ? -40.8 - rng() * 10 : (rng() - 0.5) * 62;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: tex,

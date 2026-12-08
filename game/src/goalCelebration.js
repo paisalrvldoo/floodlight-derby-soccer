@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { PITCH, TEAMS } from './constants.js';
 
-const MAX_PARTICLES = 180;
+const MAX_PARTICLES = 240;
 const _dummy = new THREE.Object3D();
 const _col = new THREE.Color();
 
@@ -40,24 +40,33 @@ export function triggerGoalCelebration(cel, teamId, scorer, _cam, goalSide, rng)
   const palette = [team.primary, team.accent, '#ffffff', '#ffd54f'];
   const gx = goalSide * (PITCH.halfW + 3.5);
 
-  // 3D confetti fountain behind the scoring goal + stadium canopy shower
+  // 3D confetti fountain behind the scoring goal + vibrant shower over celebrating home stands
   for (let i = 0; i < MAX_PARTICLES; i++) {
-    const isGoalBurst = i < 100;
+    const isGoalBurst = i < 110;
+    const isHomeStand = !isGoalBurst && i < 190;
     const angle = rng() * Math.PI * 2;
-    const horiz = isGoalBurst ? 6 + rng() * 18 : 2 + rng() * 6;
+    const horiz = isGoalBurst ? 7 + rng() * 17 : 2 + rng() * 6;
     const p = {
-      x: isGoalBurst ? gx + (rng() - 0.5) * 8 : (rng() - 0.5) * 110,
-      y: isGoalBurst ? 3.5 + rng() * 6 : 16 + rng() * 14,
-      z: isGoalBurst ? (rng() - 0.5) * 18 : -36 + rng() * 44,
-      vx: isGoalBurst ? Math.cos(angle) * horiz - goalSide * 3 : (rng() - 0.5) * 7,
-      vy: isGoalBurst ? 11 + rng() * 18 : -2 - rng() * 5,
+      x: isGoalBurst
+        ? gx + goalSide * 2.5 + (rng() - 0.5) * 9
+        : isHomeStand
+          ? -66 + rng() * 70
+          : (rng() - 0.5) * 116,
+      y: isGoalBurst ? 6.5 + rng() * 7 : 14 + rng() * 14,
+      z: isGoalBurst
+        ? (rng() - 0.5) * 20
+        : isHomeStand
+          ? -46 + rng() * 18
+          : -34 + rng() * 38,
+      vx: isGoalBurst ? Math.cos(angle) * horiz - goalSide * 2.5 : (rng() - 0.5) * 7,
+      vy: isGoalBurst ? 11 + rng() * 18 : -1.5 - rng() * 4.5,
       vz: isGoalBurst ? Math.sin(angle) * horiz : (rng() - 0.5) * 6,
       rx: rng() * Math.PI * 2,
       ry: rng() * Math.PI * 2,
       rz: rng() * Math.PI * 2,
       vrx: (rng() - 0.5) * 10,
       vry: (rng() - 0.5) * 10,
-      scale: isGoalBurst ? 0.9 + rng() * 0.9 : 1.0 + rng() * 0.85,
+      scale: isGoalBurst ? 0.95 + rng() * 0.95 : 1.05 + rng() * 0.95,
       color: palette[Math.floor(rng() * palette.length)],
       life: 1.8 + rng() * 1.6,
     };
