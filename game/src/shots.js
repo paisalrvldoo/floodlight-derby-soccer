@@ -85,9 +85,9 @@ export function applyShotScene(world, cam, shotName, rng) {
     placePlayer(players, 'home_9', 21.5, 13.5, -0.46, { vx: 14, vy: -5, kickTimer: 0.22, stamina: 0.74 });
 
     placePlayer(players, 'away_1', 48.2, 2.0, Math.PI, { diveTimer: 0.4, diveDir: -1 });
-    placePlayer(players, 'away_3', 31, -16, 2.3, { vx: -11, vy: 8, runPhase: 2.1 });
-    placePlayer(players, 'away_5', 14.5, 22.5, -0.75, { vx: 15, vy: -10, runPhase: 0.9 });
-    placePlayer(players, 'away_8', -3, -5, 0.1, { vx: 13, vy: 3, runPhase: 3.4 });
+    placePlayer(players, 'away_3', 30, -21, 2.2, { vx: -11, vy: 8, runPhase: 2.1 });
+    placePlayer(players, 'away_5', 10.5, 23.5, -0.68, { vx: 15, vy: -10, runPhase: 0.9 });
+    placePlayer(players, 'away_8', -4, -6, 0.1, { vx: 13, vy: 3, runPhase: 3.4 });
     placePlayer(players, 'away_11', -29, 20.5, 0.05, { vx: 10, vy: -2, runPhase: 4.8 });
 
     // Rising power shot high in the air with clear shadow far below and dotted arc to top corner
@@ -107,7 +107,7 @@ export function applyShotScene(world, cam, shotName, rng) {
     ];
     world.powerShotArc = {
       points: arcPoints,
-      labelWorld: { x: 29.0, y: -3.2, z: 9.2 },
+      labelWorld: { x: 25.0, y: -3.2, z: 6.4 },
     };
     return;
   }
@@ -124,15 +124,15 @@ export function applyShotScene(world, cam, shotName, rng) {
     // Scorer knee-slides with arms wide; 2 teammates sprint toward him celebrating; opponents heads down
     placePlayer(players, 'home_1', -46.5, 1, 0, { celebrate: 1, runPhase: 1.3 });
     placePlayer(players, 'home_4', -14, -17, 0.2, { celebrate: 1, runPhase: 2.2 });
-    placePlayer(players, 'home_6', 6, 24.5, -0.38, { celebrate: 1, vx: 18, vy: -7, runPhase: 3.1 });
-    placePlayer(players, 'home_7', 19, -5.5, 0.92, { celebrate: 1, vx: 14, vy: 18, runPhase: 0.7 });
-    placePlayer(players, 'home_9', 30, 14.5, -0.22, { celebrate: 2, runPhase: 1.8, stamina: 0.68 });
+    placePlayer(players, 'home_6', 14, 22.5, -0.45, { celebrate: 1, vx: 20, vy: -9, runPhase: 1.55 });
+    placePlayer(players, 'home_7', 21, 0.5, 0.95, { celebrate: 1, vx: 14, vy: 18, runPhase: 1.45 });
+    placePlayer(players, 'home_9', 29.5, 14.5, -0.22, { celebrate: 2, runPhase: 1.8, stamina: 0.68 });
 
     placePlayer(players, 'away_1', 46.8, 5.2, Math.PI, { diveTimer: 0.32, diveDir: -1 });
     placePlayer(players, 'away_3', 35, -14, 0.1, { dejected: 1 });
-    placePlayer(players, 'away_5', 21, 24, -0.3, { dejected: 1 });
+    placePlayer(players, 'away_5', 38.5, 24.5, -2.6, { dejected: 1 });
     placePlayer(players, 'away_8', -6, -6, 0.1, { dejected: 1 });
-    placePlayer(players, 'away_11', -26, 21.5, 0, { dejected: 1 });
+    placePlayer(players, 'away_11', -25, 22.5, 0, { dejected: 1 });
 
     ball.ownerId = null;
     ball.inGoalSide = 1;
@@ -167,11 +167,11 @@ export function applyShotScene(world, cam, shotName, rng) {
     placePlayer(players, 'home_6', -11.5, 22, -0.74, {
       vx: 22, vy: -12, runPhase: 4.4, stamina: 0.64, sprinting: true,
     });
-    placePlayer(players, 'home_7', 18.5, -10.5, 0.08, { vx: 21, vy: -2, runPhase: 1.5, stamina: 0.74 });
+    placePlayer(players, 'home_7', 16.5, -12.0, 0.08, { vx: 21, vy: -2, runPhase: 1.5, stamina: 0.74 });
     placePlayer(players, 'home_9', 29.5, 20.5, -0.35, { vx: 18, vy: -5, runPhase: 3.7 });
 
     placePlayer(players, 'away_1', 48.2, -2.2, Math.PI);
-    placePlayer(players, 'away_3', 31, -8, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
+    placePlayer(players, 'away_3', 32, -8, 2.7, { vx: -12, vy: -4, runPhase: 2.3 });
     placePlayer(players, 'away_5', 11.5, 24, 2.9, { vx: -13, vy: -2, runPhase: 5.0 });
     placePlayer(players, 'away_8', -4.5, 7.5, 2.1, { vx: -15, vy: 12, runPhase: 1.1, pressing: true });
     placePlayer(players, 'away_11', -23.5, 18.5, 0.25, { vx: 15, vy: 5, runPhase: 3.9, pressing: true });
@@ -179,9 +179,9 @@ export function applyShotScene(world, cam, shotName, rng) {
     // Dashed pass lane from passer to receiver's forward run + mouse aim reticle
     world.passLane = {
       from: { x: -11.5, y: 22 },
-      to: { x: 21.8, y: -11.0 },
+      to: { x: 22.8, y: -11.5 },
     };
-    world.aimWorld = { x: 24.5, y: -11.5 };
+    world.aimWorld = { x: 25.0, y: -11.8 };
 
     // Sprint dust puffs trailing behind controlled player's boots
     world.dustPuffs.push(
