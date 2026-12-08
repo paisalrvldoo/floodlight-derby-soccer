@@ -2,10 +2,12 @@
 // Copies the offline 3D browser game in game/ (plain ES modules, vendored three.js r170,
 // grand multi-tier curved stadium with roof canopy, roof floodlight gantries, volumetric
 // beams, atmospheric haze, score-synced far-stand video screen, 2x readable team-section
-// crowd with scarves, waving flags, banners, and foreground strip, striped pitch, bulging
-// nets, rim-lit 3D players with stamina bars, tactical overlays, bold DOM HUD, compact
-// radar, and Web Audio, zero network calls) and screenshots/ to MAKEFUN_OUTPUT_DIR
-// (default /output), then writes dossier.json via vendor/makefun-game.ts.
+// crowd with scarves, waving flags, banners, and foreground strip, procedural fine-grain
+// cross-mow broadcast pitch with wear and satin floodlight sheen, bulging nets, athletic
+// rim-lit 3D players with kit trim, front/back numbers and stamina bars, tactical overlays,
+// bevelled dark-glass TV scoreboard/tag/radar HUD, and Web Audio, zero network calls) and
+// screenshots/ to MAKEFUN_OUTPUT_DIR (default /output), then writes dossier.json via
+// vendor/makefun-game.ts.
 //
 // Serve locally with `node serve.ts` and open http://localhost:8080.
 // Package locally with:
