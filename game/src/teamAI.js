@@ -19,7 +19,11 @@ export function updateTeamAI(world, dt, events) {
     if (p.tackleCooldown > 0) p.tackleCooldown = Math.max(0, p.tackleCooldown - dt);
     if (p.diveTimer > 0) p.diveTimer = Math.max(0, p.diveTimer - dt);
 
-    if (p.id === world.controlledId) continue;
+    if (p.id === world.controlledId) {
+      p.pressing = false;
+      continue;
+    }
+    p.pressing = false;
 
     if (p.role === 'gk') {
       updateGoalkeeper(p, world, dt, events);
@@ -44,6 +48,7 @@ export function updateTeamAI(world, dt, events) {
       tx = ball.x - attackDir * 1.4;
       ty = ball.y;
       speed = PHYSICS.playerSprintSpeed * 0.84;
+      p.pressing = p.team === 'away' && Math.hypot(ball.x - p.x, ball.y - p.y) < 18;
 
       // Away AI tackle attempt when closing in on home carrier
       if (p.team === 'away' && carrier && carrier.team === 'home' && p.tackleCooldown <= 0) {

@@ -64,9 +64,14 @@ export function updateHumanControl(world, input, cam, dt, events) {
     world.controlledId = active.id;
   }
 
+  for (const p of players) {
+    if (p.team === 'home') p.sprinting = false;
+  }
+
   const move = input.getMoveVector();
   const moving = Math.hypot(move.x, move.y) > 0.05;
   const sprinting = moving && input.isSprinting() && active.stamina > 0.06;
+  active.sprinting = sprinting;
 
   if (sprinting) {
     active.stamina = Math.max(0, active.stamina - PHYSICS.staminaDrain * dt);
@@ -75,12 +80,17 @@ export function updateHumanControl(world, input, cam, dt, events) {
     active.stamina = Math.min(1, active.stamina + rate * dt);
   }
 
-  // Compute aim angle from mouse on pitch (or facing direction if mouse not moved yet)
+  // Compute aim angle & pitch reticle position from mouse (or facing direction if keyboard only)
   if (input.state.mouseMoved) {
     const mWorld = screenToWorld(cam, input.state.mouseX, input.state.mouseY);
-    world.aimAngle = Math.atan2(mWorld.y - active.y, mWorld.x - active.x);
+    world.aimWorld = {
+      x: Math.max(-PITCH.halfW, Math.min(PITCH.halfW, mWorld.x)),
+      y: Math.max(-PITCH.halfH, Math.min(PITCH.halfH, mWorld.y)),
+    };
+    world.aimAngle = Math.atan2(world.aimWorld.y - active.y, world.aimWorld.x - active.x);
   } else if (moving) {
     world.aimAngle = Math.atan2(move.y, move.x);
+    world.aimWorld = null;
   }
 
   // Movement velocity with slight dribble control penalty when carrying
@@ -101,8 +111,15 @@ export function updateHumanControl(world, input, cam, dt, events) {
     active.facing = world.aimAngle;
   }
 
-  // Highlight pass target when home has ball
-  world.passTargetId = hasBall ? (findPassTarget(players, active, world.aimAngle)?.id ?? null) : null;
+  // Highlight pass target and live pass-lane preview while home has ball
+  const previewTarget = hasBall ? findPassTarget(players, active, world.aimAngle) : null;
+  world.passTargetId = previewTarget?.id ?? null;
+  world.passLane = previewTarget
+    ? {
+      from: { x: active.x, y: active.y },
+      to: { x: previewTarget.x + previewTarget.vx * 0.22, y: previewTarget.y + previewTarget.vy * 0.22 },
+    }
+    : null;
 
   // Ground Pass (Left click or Space)
   if (input.state.passPressed && hasBall) {
@@ -131,7 +148,26 @@ export function updateHumanControl(world, input, cam, dt, events) {
     const speedShot = PHYSICS.shotSpeedMin + (PHYSICS.shotSpeedMax - PHYSICS.shotSpeedMin) * pwr;
     const liftZ = 2.8 + PHYSICS.shotLiftMax * Math.pow(pwr, 1.15);
     const aim = world.aimAngle;
-    kickBall(ball, active, Math.cos(aim) * speedShot, Math.sin(aim) * speedShot, liftZ, '#ffcf48');
+    const vx = Math.cos(aim) * speedShot;
+    const vy = Math.sin(aim) * speedShot;
+    kickBall(ball, active, vx, vy, liftZ, '#ffcf48');
+    if (pwr >= 0.65) {
+      const points = [];
+      for (let i = 0; i <= 14; i++) {
+        const t = (i / 14) * 0.52;
+        points.push({
+          x: ball.x + vx * t,
+          y: ball.y + vy * t,
+          z: Math.max(0.1, liftZ * t - 0.5 * PHYSICS.gravity * t * t),
+        });
+      }
+      const mid = points[7];
+      world.powerShotArc = {
+        points,
+        labelWorld: { x: mid.x - 4, y: mid.y - 4.5, z: mid.z + 2.5 },
+      };
+      world.powerShotTimer = 0.72;
+    }
     world.shotCharge = 0;
     world.stats.homeShots++;
     events.shot = true;

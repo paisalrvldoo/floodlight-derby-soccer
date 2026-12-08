@@ -12,6 +12,7 @@ import { createMatchClock, createMatchStats, resetMatchClock, updateMatchClock }
 import { drawScoreboardHud } from './scoreboardHud.js';
 import { createGoalCelebration, drawGoalCelebration, triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
 import { createCrowdAudio } from './crowdAudio.js';
+import { drawAimReticle, drawDustPuffs, drawPassLane, drawPowerShotArc, drawPowerShotBadge, updateDustPuffs } from './pitchOverlays.js';
 import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
 import { applyShotScene, createRng, parseShotParams } from './shots.js';
 
@@ -37,8 +38,14 @@ const world = {
   celebration: createGoalCelebration(),
   controlledId: 'home_9',
   passTargetId: null,
+  passLane: null,
   aimAngle: 0,
+  aimWorld: null,
   shotCharge: 0,
+  powerShotArc: null,
+  powerShotTimer: 0,
+  dustPuffs: [],
+  showOverheadStamina: false,
 };
 
 function announce(msg) {
@@ -64,6 +71,10 @@ function startNewMatch() {
   world.celebration.particles.length = 0;
   world.controlledId = 'home_9';
   world.shotCharge = 0;
+  world.passLane = null;
+  world.powerShotArc = null;
+  world.powerShotTimer = 0;
+  world.dustPuffs.length = 0;
   announce('Kick off: Harbor Kites versus Ember Foxes');
 }
 
@@ -72,6 +83,9 @@ function setupKickoff(team) {
   resetBall(world.ball, 0, 0);
   world.controlledId = findNearestHomePlayer(world.players, 0, 0)?.id ?? 'home_9';
   world.shotCharge = 0;
+  world.passLane = null;
+  world.powerShotArc = null;
+  world.powerShotTimer = 0;
 }
 
 function step(dt) {
@@ -99,7 +113,19 @@ function step(dt) {
   if (events.whistle) {
     audio.playWhistle(events.whistle);
     if (events.whistle === 'fulltime') {
-      announce(`Full time. Harbor Kites ${world.clock.score.home}, Ember Foxes ${world.clock.score.away}.`);
+      const { home, away } = world.clock.score;
+      for (const p of world.players) {
+        p.pressing = false;
+        p.sprinting = false;
+        if (home > away) {
+          p.celebrate = p.team === 'home' ? 1 : 0;
+          p.dejected = p.team === 'away' ? 1 : 0;
+        } else if (away > home) {
+          p.celebrate = p.team === 'away' ? 1 : 0;
+          p.dejected = p.team === 'home' ? 1 : 0;
+        }
+      }
+      announce(`Full time. Harbor Kites ${home}, Ember Foxes ${away}.`);
     }
   }
   if (events.resetKickoff) setupKickoff(events.resetKickoff);
@@ -108,6 +134,11 @@ function step(dt) {
     updateHumanControl(world, input, cam, dt, events);
     updateTeamAI(world, dt, events);
     updateBallPhysics(world.ball, world.players, dt, events);
+    updateDustPuffs(world.dustPuffs, world.players, dt, world.rng);
+    if (world.powerShotTimer > 0) {
+      world.powerShotTimer = Math.max(0, world.powerShotTimer - dt);
+      if (world.powerShotTimer <= 0) world.powerShotArc = null;
+    }
 
     if (events.pass) audio.playPass();
     if (events.shot) audio.playKick(0.9);
@@ -131,7 +162,15 @@ function step(dt) {
         : world.players.find((p) => p.team === scoringTeam && p.role === 'att');
 
       for (const p of world.players) {
-        if (p.team === scoringTeam) p.celebrate = 1;
+        p.pressing = false;
+        p.sprinting = false;
+        if (p.team === scoringTeam) {
+          p.celebrate = scorer && p.id === scorer.id ? 2 : 1;
+          p.dejected = 0;
+        } else {
+          p.celebrate = 0;
+          p.dejected = 1;
+        }
       }
 
       const goalSide = scoringTeam === 'home' ? 1 : -1;
@@ -162,6 +201,14 @@ function render() {
   drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'back');
   drawGoal(ctx, cam, 1, world.ball.netBulgeRight, 'back');
 
+  // Ground-plane tactical overlays (pass lane preview, aim reticle, sprint dust puffs, shot arc)
+  if (world.clock.phase === 'playing') {
+    drawPassLane(ctx, cam, world.passLane?.from, world.passLane?.to);
+    drawAimReticle(ctx, cam, world.aimWorld);
+    drawDustPuffs(ctx, cam, world.dustPuffs);
+    if (world.powerShotArc) drawPowerShotArc(ctx, cam, world.powerShotArc);
+  }
+
   // Depth-sort all players and ball by ground Y coordinate (back to front)
   const drawList = [
     ...world.players.map((p) => ({ kind: 'player', y: p.y, ref: p })),
@@ -181,8 +228,14 @@ function render() {
         aimAngle: world.aimAngle,
         shotCharge: isControlled ? world.shotCharge : 0,
         tackleActive: p.tackleTimer > 0,
+        showStaminaBar: isControlled && world.clock.phase === 'playing' && (p.sprinting || world.showOverheadStamina),
       });
     }
+  }
+
+  // "POWER SHOT" pop label cleanly above pitch entities
+  if (world.clock.phase === 'playing' && world.powerShotArc) {
+    drawPowerShotBadge(ctx, cam, world.powerShotArc);
   }
 
   // Draw goal front posts, crossbars, and near side-nets over interior entities

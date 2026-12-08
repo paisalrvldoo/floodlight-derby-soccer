@@ -153,30 +153,32 @@ export function drawPowerShotArc(ctx, cam, arc) {
   ctx.beginPath();
   ctx.arc(end.x, end.y, 14, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+}
 
-  // Compact "POWER SHOT" pop label beside the ball (placed in open space)
-  if (arc.labelWorld) {
-    const lp = worldToScreen(cam, arc.labelWorld.x, arc.labelWorld.y, arc.labelWorld.z);
-    const pw = 108;
-    const ph = 24;
-    ctx.translate(lp.x, lp.y);
-    ctx.rotate(-0.08);
-    ctx.shadowColor = 'rgba(255, 140, 30, 0.55)';
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = 'rgba(12, 18, 32, 0.92)';
-    ctx.strokeStyle = '#ffcf48';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 12);
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
+export function drawPowerShotBadge(ctx, cam, arc) {
+  if (!arc || !arc.labelWorld) return;
+  const lp = worldToScreen(cam, arc.labelWorld.x, arc.labelWorld.y, arc.labelWorld.z);
+  const pw = 112;
+  const ph = 25;
+  ctx.save();
+  ctx.translate(lp.x, lp.y);
+  ctx.rotate(-0.07);
+  ctx.shadowColor = 'rgba(255, 140, 30, 0.6)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = 'rgba(10, 17, 30, 0.94)';
+  ctx.strokeStyle = '#ffcf48';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 12.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
 
-    ctx.fillStyle = '#ffe27a';
-    ctx.font = '900 11.5px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('POWER SHOT', 0, 0.5);
-  }
+  ctx.fillStyle = '#ffe585';
+  ctx.font = '900 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('POWER SHOT', 0, 0.5);
   ctx.restore();
 }
