@@ -1,6 +1,6 @@
 [
-  { "name": "1-cover.jpg", "query": "?shot=cover&seed=1", "wait_ms": 600 },
-  { "name": "2-goal.jpg", "query": "?shot=goal&seed=2", "wait_ms": 600 },
-  { "name": "3-attack.jpg", "query": "?shot=attack&seed=3", "wait_ms": 600 },
-  { "name": "4-fulltime.jpg", "query": "?shot=fulltime&seed=4", "wait_ms": 600 }
+  { "name": "1-cover.jpg", "query": "?shot=cover&seed=1", "wait_ms": 6000 },
+  { "name": "2-goal.jpg", "query": "?shot=goal&seed=2", "wait_ms": 6000 },
+  { "name": "3-attack.jpg", "query": "?shot=attack&seed=3", "wait_ms": 6000 },
+  { "name": "4-fulltime.jpg", "query": "?shot=fulltime&seed=4", "wait_ms": 6000 }
 ]
