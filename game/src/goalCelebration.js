@@ -1,7 +1,7 @@
 // Goal celebration: confetti/firework bursts, crowd camera-flash surge, and broadcast GOAL! banner.
 
 import { TEAMS } from './constants.js';
-import { worldToScreen } from './camera.js';
+import { worldToScreen } from './scene3d.js';
 
 export function createGoalCelebration() {
   return {

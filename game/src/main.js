@@ -1,62 +1,88 @@
-// Main game loop, simulation wiring, depth-sorted rendering, and shot-scene entry for FLOODLIGHT DERBY.
+// Main game loop, 3D scene synchronization, broadcast camera, and shot-scene entry for FLOODLIGHT DERBY 3D.
 
 import { MATCH } from './constants.js';
-import { createCamera, resizeCamera, triggerCameraShake, updateCameraShake } from './camera.js';
-import { createStadiumFans, drawGoal, drawStadiumAndPitch } from './pitchRenderer.js';
-import { createTeamPlayers, drawPlayer, resetPlayersForKickoff } from './playerSprites.js';
-import { createBall, drawBall, resetBall, updateBallPhysics } from './ballPhysics.js';
+import {
+  createScene3D,
+  resizeScene3D,
+  setWideBroadcastCamera,
+  triggerCameraShake,
+  updateBroadcastCamera,
+} from './scene3d.js';
+import { createPitch3D, updatePitch3D } from './pitch3d.js';
+import { createStadium3D, updateStadium3D } from './stadium3d.js';
+import {
+  createPlayerMeshes,
+  createTeamPlayers,
+  resetPlayersForKickoff,
+  syncPlayerMeshes,
+} from './playerModels3d.js';
+import { createBall, resetBall, updateBallPhysics } from './ballPhysics.js';
+import { createBall3D, syncBall3D } from './ball3d.js';
 import { createInput } from './input.js';
 import { findNearestHomePlayer, updateHumanControl } from './playerActions.js';
 import { updateTeamAI } from './teamAI.js';
 import { createMatchClock, createMatchStats, resetMatchClock, updateMatchClock } from './matchClock.js';
 import { drawScoreboardHud } from './scoreboardHud.js';
-import { createGoalCelebration, drawGoalCelebration, triggerGoalCelebration, updateGoalCelebration } from './goalCelebration.js';
+import {
+  createGoalCelebration,
+  drawGoalCelebration,
+  triggerGoalCelebration,
+  updateGoalCelebration,
+} from './goalCelebration.js';
 import { createCrowdAudio } from './crowdAudio.js';
 import { drawFullTimeScreen, drawTitleScreen } from './screens.js';
 import { applyShotScene, createRng, parseShotParams } from './shots.js';
 
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
+const glCanvas = document.getElementById('gl');
+const hudCanvas = document.getElementById('hud');
+const hudCtx = hudCanvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
 const { shot: shotName, seed } = parseShotParams();
 const rng = createRng(seed);
-const cam = createCamera(window.innerWidth, window.innerHeight);
-const input = createInput(canvas);
+
+const { renderer, scene, cam } = createScene3D(glCanvas);
+const pitch3d = createPitch3D(scene, renderer);
+const stadium3d = createStadium3D(scene, rng);
+const input = createInput(hudCanvas);
 const audio = createCrowdAudio();
 
 const world = {
   rng,
   time: 0,
   shotMode: false,
-  fans: createStadiumFans(rng),
+  scene,
   players: createTeamPlayers(),
   ball: createBall(),
   clock: createMatchClock(),
   stats: createMatchStats(),
-  celebration: createGoalCelebration(),
+  celebration: createGoalCelebration(scene),
   controlledId: 'home_9',
   passTargetId: null,
   aimAngle: 0,
   shotCharge: 0,
 };
 
+const playerRig = createPlayerMeshes(scene, world.players);
+const ball3d = createBall3D(scene);
+
 function announce(msg) {
   if (statusEl) statusEl.textContent = msg;
 }
 
-function fitCanvas() {
+function fitCanvases() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.max(1, window.innerWidth);
   const h = Math.max(1, window.innerHeight);
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  resizeCamera(cam, w, h);
+  hudCanvas.width = Math.round(w * dpr);
+  hudCanvas.height = Math.round(h * dpr);
+  hudCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  resizeScene3D(renderer, cam, w, h);
 }
 
 function startNewMatch() {
   audio.unlock();
+  cam.wideMode = false;
   resetMatchClock(world.clock, world.stats);
   resetPlayersForKickoff(world.players, 'home');
   resetBall(world.ball, 0, 0);
@@ -76,18 +102,20 @@ function setupKickoff(team) {
 
 function step(dt) {
   world.time += dt;
-  updateCameraShake(cam, dt, world.rng);
+  updateBroadcastCamera(cam, world.ball, dt, world.rng);
   updateGoalCelebration(world.celebration, dt);
 
   if (world.shotMode) return;
 
   if (world.clock.phase === 'title') {
+    cam.wideMode = true;
     if (input.state.startPressed) startNewMatch();
     input.consumeFrameEvents();
     return;
   }
 
   if (world.clock.phase === 'fulltime') {
+    cam.wideMode = true;
     if (input.state.restartPressed || input.state.startPressed) startNewMatch();
     input.consumeFrameEvents();
     return;
@@ -114,7 +142,7 @@ function step(dt) {
     if (events.tackle) audio.playTackle();
     if (events.postHit) {
       audio.playPostHit();
-      triggerCameraShake(cam, 0.2);
+      triggerCameraShake(cam, 0.22);
     }
     if (events.save) audio.playKick(0.5);
 
@@ -138,6 +166,7 @@ function step(dt) {
       triggerGoalCelebration(world.celebration, scoringTeam, scorer, cam, goalSide, world.rng);
       triggerCameraShake(cam, 0.35);
       audio.playGoalRoar();
+      audio.playWhistle('kickoff');
       announce(`Goal for ${scoringTeam === 'home' ? 'Harbor Kites' : 'Ember Foxes'}! Score ${world.clock.score.home} to ${world.clock.score.away}.`);
     }
   } else if (world.clock.phase === 'goal') {
@@ -151,60 +180,36 @@ function step(dt) {
 }
 
 function render() {
+  updatePitch3D(pitch3d, world.ball, world.time);
+  updateStadium3D(stadium3d, world.time, world.celebration);
+  syncPlayerMeshes(playerRig, world.players, world);
+  syncBall3D(ball3d, world.ball);
+
+  renderer.render(scene, cam.camera);
+
   const W = cam.width;
   const H = cam.height;
-  ctx.clearRect(0, 0, W, H);
+  hudCtx.clearRect(0, 0, W, H);
 
-  drawStadiumAndPitch(ctx, cam, world.fans, world.time, world.celebration.flashIntensity);
-
-  // Draw goal back nets before entities so balls inside the goal sit authentically inside the net
-  drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'back');
-  drawGoal(ctx, cam, 1, world.ball.netBulgeRight, 'back');
-
-  // Depth-sort all players and ball by ground Y coordinate (back to front)
-  const drawList = [
-    ...world.players.map((p) => ({ kind: 'player', y: p.y, ref: p })),
-    { kind: 'ball', y: world.ball.y + 0.15, ref: world.ball },
-  ];
-  drawList.sort((a, b) => a.y - b.y);
-
-  for (const item of drawList) {
-    if (item.kind === 'ball') {
-      drawBall(ctx, cam, item.ref);
-    } else {
-      const p = item.ref;
-      const isControlled = p.id === world.controlledId && world.clock.phase !== 'title';
-      drawPlayer(ctx, cam, p, {
-        isControlled,
-        isPassTarget: p.id === world.passTargetId && !isControlled && world.clock.phase === 'playing',
-        aimAngle: world.aimAngle,
-        shotCharge: isControlled ? world.shotCharge : 0,
-        tackleActive: p.tackleTimer > 0,
-      });
-    }
-  }
-
-  // Draw goal front posts, crossbars, and near side-nets over interior entities
-  drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'front');
-  drawGoal(ctx, cam, 1, world.ball.netBulgeRight, 'front');
-
-  drawGoalCelebration(ctx, W, H, world.celebration);
-  drawScoreboardHud(ctx, W, H, world);
+  drawGoalCelebration(hudCtx, W, H, world.celebration);
+  drawScoreboardHud(hudCtx, W, H, world, cam);
 
   if (world.clock.phase === 'title') {
-    drawTitleScreen(ctx, W, H, world.time);
+    drawTitleScreen(hudCtx, W, H, world.time);
   } else if (world.clock.phase === 'fulltime') {
-    drawFullTimeScreen(ctx, W, H, world);
+    drawFullTimeScreen(hudCtx, W, H, world);
   }
 }
 
-window.addEventListener('resize', fitCanvas);
-fitCanvas();
+window.addEventListener('resize', fitCanvases);
+fitCanvases();
 resetPlayersForKickoff(world.players, 'home');
 
 if (shotName) {
+  setWideBroadcastCamera(cam);
   applyShotScene(world, cam, shotName, rng);
   render();
+  requestAnimationFrame(() => render());
 } else {
   let last = performance.now();
   const loop = (now) => {

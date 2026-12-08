@@ -1,7 +1,7 @@
 // Human player control: movement, sprint/stamina, passing, rising shots, player switch, and tackles.
 
 import { PHYSICS, PITCH } from './constants.js';
-import { screenToWorld } from './camera.js';
+import { screenToWorld } from './scene3d.js';
 import { kickBall } from './ballPhysics.js';
 
 export function findNearestHomePlayer(players, x, y, excludeId = null) {
