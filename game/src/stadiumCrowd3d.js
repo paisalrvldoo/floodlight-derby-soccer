@@ -63,7 +63,7 @@ export function buildGrandCrowd(group, rng, maxAniso = 8) {
   // Near-side foreground crowd heads/shoulders/arms tucked along the very bottom frame edge
   for (let x = -47; x <= 47; x += 2.35) {
     const section = x < 0 ? 'home' : 'away';
-    pushFan(x + (rng() - 0.5) * 0.5, 0.55 + rng() * 0.35, 43.2 + (rng() - 0.5) * 0.9, Math.PI, section, true);
+    pushFan(x + (rng() - 0.5) * 0.5, 0.25 + rng() * 0.3, 43.4 + (rng() - 0.5) * 0.8, Math.PI, section, true);
   }
 
   // ~2x-scale readable spectator geometries (bold torsos, large heads, clear raised arms, big scarves)
@@ -81,13 +81,13 @@ export function buildGrandCrowd(group, rng, maxAniso = 8) {
   for (let i = 0; i < base.length; i++) {
     const b = base[i];
     _col.setHex(colors[i]);
-    if (b.isForeground) _col.multiplyScalar(0.46);
+    if (b.isForeground) _col.multiplyScalar(0.35);
     bodyMesh.setColorAt(i, _col);
     armLMesh.setColorAt(i, _col);
     armRMesh.setColorAt(i, _col);
 
     _col.setHex(SKIN_COLS[i % SKIN_COLS.length]);
-    if (b.isForeground) _col.multiplyScalar(0.48);
+    if (b.isForeground) _col.multiplyScalar(0.38);
     headMesh.setColorAt(i, _col);
 
     const scHex = b.section === 'home' ? (i % 2 === 0 ? 0x2ec8ff : 0xffffff) : (i % 2 === 0 ? 0xff6e24 : 0xffcf56);
@@ -181,23 +181,23 @@ export function updateGrandCrowd(crowd, time, celebration) {
 
 function buildStandBanners(group, maxAniso) {
   const specs = [
-    { zone: 'far', t: -0.68, text: 'FLY HIGH KITES', bg: '#0c3966', fg: '#ffffff', accent: '#2ec8ff', w: 22 },
-    { zone: 'far', t: -0.18, text: 'HARBOR END', bg: '#10497d', fg: '#e6f7ff', accent: '#7ce0ff', w: 18 },
-    { zone: 'far', t: 0.26, text: 'EMBER NATION', bg: '#5a1c08', fg: '#fff1e0', accent: '#ff6e24', w: 20 },
-    { zone: 'far', t: 0.74, text: 'FEAR THE FOXES', bg: '#38150c', fg: '#ffd09c', accent: '#ff8c38', w: 21 },
-    { zone: 'endL', t: 0.42, text: 'SKY BLUE PRIDE', bg: '#0b3b68', fg: '#ffffff', accent: '#2ec8ff', w: 22 },
-    { zone: 'endR', t: 0.42, text: 'EMBER DEN', bg: '#4e1809', fg: '#fff0dd', accent: '#ff6e24', w: 22 },
+    { zone: 'far', t: -0.68, text: 'FLY HIGH KITES', bg: '#09345e', fg: '#ffffff', accent: '#36ccff', w: 22 },
+    { zone: 'far', t: -0.18, text: 'HARBOR END', bg: '#0c4375', fg: '#eef9ff', accent: '#7ce0ff', w: 18 },
+    { zone: 'far', t: 0.24, text: 'EMBER NATION', bg: '#5a1b07', fg: '#fff3e2', accent: '#ff7024', w: 20 },
+    { zone: 'cornerR', t: 0.45, text: 'FEAR THE FOXES', bg: '#3e1409', fg: '#ffd6a3', accent: '#ff8c38', w: 18 },
+    { zone: 'endL', t: 0.36, text: 'SKY BLUE PRIDE', bg: '#0b3b68', fg: '#ffffff', accent: '#2ec8ff', w: 22 },
+    { zone: 'endR', t: 0.36, text: 'EMBER DEN', bg: '#4e1809', fg: '#fff0dd', accent: '#ff6e24', w: 22 },
   ];
 
   const meshes = [];
   for (const b of specs) {
-    const pt = sampleBowlPoint(b.zone, b.t, 5.65);
+    const pt = sampleBowlPoint(b.zone, b.t, 5.05);
     const tex = createBannerTexture(b.text, b.bg, b.fg, b.accent, maxAniso);
     const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(b.w, 2.05),
+      new THREE.PlaneGeometry(b.w, 1.95),
       new THREE.MeshBasicMaterial({ map: tex }),
     );
-    mesh.position.set(pt.x, 10.35, pt.z);
+    mesh.position.set(pt.x, 11.05, pt.z);
     mesh.rotation.y = pt.rotY;
     group.add(mesh);
     meshes.push(mesh);
@@ -206,19 +206,19 @@ function buildStandBanners(group, maxAniso) {
 }
 
 function buildWavingFlags(group, maxAniso) {
-  const homeTex = createFlagTexture('#1ea7fd', '#f2f8ff', 'KIT', maxAniso);
-  const awayTex = createFlagTexture('#ff6422', '#1d212b', 'FOX', maxAniso);
+  const homeTex = createFlagTexture('#0f8ce6', '#f2f8ff', 'KIT', maxAniso);
+  const awayTex = createFlagTexture('#f05214', '#161a24', 'FOX', maxAniso);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xe6f0ff, roughness: 0.4 });
   const spots = [
-    { zone: 'far', t: -0.84, off: 5.2, y: 8.6, section: 'home', tilt: 0.14 },
-    { zone: 'far', t: -0.52, off: 11.2, y: 15.2, section: 'home', tilt: -0.1 },
-    { zone: 'far', t: -0.24, off: 4.4, y: 7.4, section: 'home', tilt: 0.12 },
-    { zone: 'cornerL', t: 0.55, off: 8.8, y: 12.6, section: 'home', tilt: 0.15 },
-    { zone: 'endL', t: 0.35, off: 5.5, y: 8.4, section: 'home', tilt: 0.1 },
-    { zone: 'far', t: 0.14, off: 4.8, y: 7.8, section: 'away', tilt: -0.14 },
-    { zone: 'far', t: 0.86, off: 5.2, y: 8.6, section: 'away', tilt: -0.12 },
-    { zone: 'cornerR', t: 0.55, off: 8.8, y: 12.6, section: 'away', tilt: -0.15 },
-    { zone: 'endR', t: 0.35, off: 5.5, y: 8.4, section: 'away', tilt: -0.1 },
+    { zone: 'far', t: -0.84, off: 4.5, y: 7.4, section: 'home', tilt: 0.14 },
+    { zone: 'far', t: -0.44, off: 10.6, y: 15.0, section: 'home', tilt: -0.1 },
+    { zone: 'far', t: -0.10, off: 4.4, y: 7.2, section: 'home', tilt: 0.12 },
+    { zone: 'cornerL', t: 0.52, off: 8.6, y: 12.8, section: 'home', tilt: 0.15 },
+    { zone: 'endL', t: 0.32, off: 5.2, y: 8.2, section: 'home', tilt: 0.1 },
+    { zone: 'far', t: 0.16, off: 4.4, y: 7.2, section: 'away', tilt: -0.14 },
+    { zone: 'far', t: 0.88, off: 4.6, y: 7.5, section: 'away', tilt: -0.12 },
+    { zone: 'cornerR', t: 0.52, off: 8.6, y: 12.8, section: 'away', tilt: -0.15 },
+    { zone: 'endR', t: 0.32, off: 5.2, y: 8.2, section: 'away', tilt: -0.1 },
   ];
 
   const flags = [];

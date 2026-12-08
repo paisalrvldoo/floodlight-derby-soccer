@@ -7,12 +7,12 @@ import { formatMatchClock, getHalfLabel } from './matchClock.js';
 export function createStadiumScreen3D(group, maxAniso = 8) {
   const holder = new THREE.Group();
   // Positioned in the far stand right-center upper tier so it never clashes with top-left HUD,
-  // top-center GOAL!/FT overlays, or the far-right corner floodlight tower.
-  holder.position.set(36.2, 14.7, -46.2);
-  holder.rotation.set(0.08, -0.16, 0);
+  // top-center GOAL!/FT overlays, balcony banners, or the far-right corner floodlight tower.
+  holder.position.set(35.8, 15.35, -45.2);
+  holder.rotation.set(0.05, -0.15, 0);
 
-  const screenW = 22.0;
-  const screenH = 8.4;
+  const screenW = 21.4;
+  const screenH = 7.4;
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x263852, roughness: 0.48, metalness: 0.72 });
   const housingMat = new THREE.MeshStandardMaterial({ color: 0x0b1322, roughness: 0.6, metalness: 0.4 });

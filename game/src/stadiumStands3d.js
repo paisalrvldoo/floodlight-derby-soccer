@@ -11,14 +11,14 @@ export const STAND_SPEC = {
   endMaxZ: 34.0,
   farCurveDepth: 2.6,
   lowerRows: [
-    { off: 0.8, y: 2.5 },
-    { off: 3.3, y: 4.55 },
-    { off: 5.8, y: 6.6 },
+    { off: 0.7, y: 2.35 },
+    { off: 3.1, y: 4.05 },
+    { off: 5.5, y: 5.75 },
   ],
   upperRows: [
-    { off: 8.6, y: 11.45 },
-    { off: 11.1, y: 13.85 },
-    { off: 13.6, y: 16.25 },
+    { off: 8.8, y: 12.1 },
+    { off: 11.2, y: 14.3 },
+    { off: 13.6, y: 16.5 },
   ],
 };
 
@@ -83,42 +83,42 @@ export function buildGrandStands(group) {
       });
 
       // Recessed dark concourse void between lower & upper tiers + structural columns
-      addBowlSegment(group, zone, t0, t1, 7.7, 3.6, 3.2, darkVoidMat, 8.6);
+      addBowlSegment(group, zone, t0, t1, 7.6, 4.4, 3.4, darkVoidMat, 8.6);
       if (s % 2 === 0) {
-        const colPt = sampleBowlPoint(zone, tm, 7.2);
-        const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.4, 0.95), steelMat);
-        col.position.set(colPt.x, 8.7, colPt.z);
+        const colPt = sampleBowlPoint(zone, tm, 6.9);
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.0, 0.95), steelMat);
+        col.position.set(colPt.x, 8.8, colPt.z);
         col.rotation.y = colPt.rotY;
         group.add(col);
       }
 
       // Cantilevered upper-tier balcony fascia + glowing LED team-colour ribbon
-      addBowlSegment(group, zone, t0, t1, 7.0, 1.95, 2.4, balconyMat, 10.35);
+      addBowlSegment(group, zone, t0, t1, 6.6, 2.2, 2.6, balconyMat, 11.15);
       addBowlSegment(
-        group, zone, t0, t1, 5.85, 0.72, 0.45,
-        new THREE.MeshBasicMaterial({ color: ribbonHex }), 10.15,
+        group, zone, t0, t1, 5.25, 0.52, 0.45,
+        new THREE.MeshBasicMaterial({ color: ribbonHex }), 12.05,
       );
 
       // Upper tier (3 steeper seating steps rising high toward the canopy)
       STAND_SPEC.upperRows.forEach((row, idx) => {
-        addBowlSegment(group, zone, t0, t1, row.off, row.y - 9.2, 2.7, idx % 2 === 0 ? stepMat : concreteMat, 9.2 + (row.y - 9.2) * 0.5);
+        addBowlSegment(group, zone, t0, t1, row.off, row.y - 10.0, 2.65, idx % 2 === 0 ? stepMat : concreteMat, 10.0 + (row.y - 10.0) * 0.5);
       });
 
       // Upper hospitality skybox wall & rear structural backing
-      addBowlSegment(group, zone, t0, t1, 15.8, 5.8, 1.4, darkVoidMat, 19.3);
-      addBowlSegment(group, zone, t0, t1, 15.0, 1.45, 0.35, skyboxGlassMat, 18.6);
+      addBowlSegment(group, zone, t0, t1, 15.8, 5.6, 1.4, darkVoidMat, 19.6);
+      addBowlSegment(group, zone, t0, t1, 15.0, 1.45, 0.35, skyboxGlassMat, 18.9);
 
       // Cantilevered roof canopy overhanging the upper bowl + glowing canopy front trim
-      const roof = addBowlSegment(group, zone, t0, t1, 10.4, 1.15, 13.5, roofMat, 21.6, true);
+      const roof = addBowlSegment(group, zone, t0, t1, 10.0, 1.25, 14.0, roofMat, 21.1, true);
       if (roof) roof.rotateX(0.14);
       addBowlSegment(
-        group, zone, t0, t1, 3.8, 0.48, 0.55,
-        new THREE.MeshBasicMaterial({ color: 0xa6e4ff }), 20.65,
+        group, zone, t0, t1, 3.1, 0.48, 0.55,
+        new THREE.MeshBasicMaterial({ color: 0x9ce0ff }), 20.1,
       );
 
       // Radial steel roof trusses under the canopy
       if (s % 2 === 0) {
-        const truss = addBowlSegment(group, zone, t0, t1, 10.0, 0.55, 12.6, steelMat, 20.95, true);
+        const truss = addBowlSegment(group, zone, t0, t1, 9.6, 0.55, 13.0, steelMat, 20.45, true);
         if (truss) {
           truss.scale.x = 0.08;
           truss.rotateX(0.14);
@@ -157,12 +157,12 @@ export function buildGrandFloodlights(group) {
 
   // Corner roof-mounted towers + overhead canopy light gantries (clear of goals and video screen)
   const rigs = [
-    { x: -62, y: 20.4, z: -38.5, target: [-10, 0, -2], width: 12.0, height: 4.6, beamOp: 0.26, tower: true },
-    { x: 62, y: 20.4, z: -38.5, target: [10, 0, -2], width: 12.0, height: 4.6, beamOp: 0.26, tower: true },
-    { x: -16, y: 20.8, z: -43.0, target: [-8, 0, 4], width: 10.5, height: 3.4, beamOp: 0.20, tower: false },
-    { x: 10, y: 20.8, z: -43.0, target: [12, 0, 4], width: 10.5, height: 3.4, beamOp: 0.20, tower: false },
-    { x: -72, y: 26.0, z: 24.0, target: [-16, 0, 8], width: 10.0, height: 4.0, beamOp: 0.14, tower: true },
-    { x: 72, y: 26.0, z: 24.0, target: [16, 0, 8], width: 10.0, height: 4.0, beamOp: 0.14, tower: true },
+    { x: -62, y: 20.0, z: -38.5, target: [-10, 0, -2], width: 12.0, height: 4.6, beamOp: 0.21, tower: true },
+    { x: 62, y: 20.0, z: -38.5, target: [10, 0, -2], width: 12.0, height: 4.6, beamOp: 0.21, tower: true },
+    { x: -18, y: 20.4, z: -42.6, target: [-10, 0, 4], width: 10.5, height: 3.4, beamOp: 0.14, tower: false },
+    { x: 8, y: 20.4, z: -42.6, target: [10, 0, 4], width: 10.5, height: 3.4, beamOp: 0.14, tower: false },
+    { x: -72, y: 26.0, z: 24.0, target: [-16, 0, 8], width: 10.0, height: 4.0, beamOp: 0.13, tower: true },
+    { x: 72, y: 26.0, z: 24.0, target: [16, 0, 8], width: 10.0, height: 4.0, beamOp: 0.13, tower: true },
   ];
 
   const sprites = [];
@@ -234,10 +234,10 @@ export function buildGrandFloodlights(group) {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: r.tower ? 0.92 : 0.72,
+      opacity: r.tower ? 0.64 : 0.42,
     }));
-    sp.position.set(r.x * 0.97, r.y - 0.3, r.z * 0.97);
-    const sc = r.tower ? 28 : 20;
+    sp.position.set(r.x * 0.97, r.y - 0.2, r.z * 0.97);
+    const sc = r.tower ? 19 : 13;
     sp.scale.set(sc, sc, 1);
     group.add(sp);
     sprites.push(sp);
@@ -259,20 +259,20 @@ export function buildAtmosphericHaze(group) {
   });
 
   // Soft cool stadium night-air haze curtain separating pitch apron from rising stands
-  const farHaze = new THREE.Mesh(new THREE.PlaneGeometry(168, 22), makeMat(0x7ac8ff, 0.2));
-  farHaze.position.set(0, 10.5, -38.4);
+  const farHaze = new THREE.Mesh(new THREE.PlaneGeometry(168, 20), makeMat(0x7ac8ff, 0.12));
+  farHaze.position.set(0, 10.2, -38.4);
   group.add(farHaze);
 
   // Upper canopy mist scatter layer catching floodlight bounce
-  const highHaze = new THREE.Mesh(new THREE.PlaneGeometry(182, 16), makeMat(0xcceeff, 0.14));
+  const highHaze = new THREE.Mesh(new THREE.PlaneGeometry(182, 14), makeMat(0xcceeff, 0.09));
   highHaze.position.set(0, 17.5, -45.5);
   group.add(highHaze);
 
   // Side end-stand haze layers flanking behind both goals
   for (const s of [-1, 1]) {
     const sideHaze = new THREE.Mesh(
-      new THREE.PlaneGeometry(88, 20),
-      makeMat(s < 0 ? 0x55beff : 0xff9452, 0.15),
+      new THREE.PlaneGeometry(88, 18),
+      makeMat(s < 0 ? 0x55beff : 0xff9452, 0.11),
     );
     sideHaze.rotation.y = s < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
     sideHaze.position.set(s * (PITCH.halfW + 12.6), 10.0, 2);
