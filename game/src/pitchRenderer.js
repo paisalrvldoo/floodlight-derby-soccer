@@ -19,12 +19,14 @@ export function createStadiumFans(rng) {
       } else if (rng() < 0.4) {
         color = '#425573';
       }
+      const fanTeam = neutral ? 'neutral' : (isHome ? 'home' : 'away');
       fans.push({
         u,
         row: r,
         phase: rng() * Math.PI * 2,
         speed: 1.8 + rng() * 2.4,
         color,
+        team: fanTeam,
         skin: rng() < 0.5 ? '#d9a482' : '#8d5b3e',
         flashPhase: rng() * 100,
       });
@@ -33,10 +35,10 @@ export function createStadiumFans(rng) {
   return fans;
 }
 
-export function drawStadiumAndPitch(ctx, cam, fans, time, goalFlash = 0) {
+export function drawStadiumAndPitch(ctx, cam, fans, time, goalFlash = 0, scoringTeam = null) {
   const { width: W, height: H } = cam;
   drawNightSkyAndLights(ctx, W, H, time);
-  drawCrowdStands(ctx, cam, fans, time, goalFlash);
+  drawCrowdStands(ctx, cam, fans, time, goalFlash, scoringTeam);
   drawAdBoards(ctx, cam);
   drawTurfAndStripes(ctx, cam);
   drawPitchMarkings(ctx, cam, time);
@@ -112,10 +114,9 @@ function drawNightSkyAndLights(ctx, W, H, time) {
   }
 }
 
-function drawCrowdStands(ctx, cam, fans, time, goalFlash) {
+function drawCrowdStands(ctx, cam, fans, time, goalFlash, scoringTeam) {
   const farL = worldToScreen(cam, -PITCH.halfW - 16, -PITCH.halfH - 4.5, 0);
-  const farR = worldToScreen(cam, PITCH.halfW + 16, -PITCH.halfH - 4.5, 0);
-  const standTop = farL.y - cam.height * 0.115;
+  const standTop = farL.y - cam.height * 0.118;
   const standBot = farL.y + 6;
 
   // Terraced dark stand background
@@ -125,6 +126,16 @@ function drawCrowdStands(ctx, cam, fans, time, goalFlash) {
   grad.addColorStop(1, '#19263d');
   ctx.fillStyle = grad;
   ctx.fillRect(0, standTop, cam.width, standBot - standTop);
+
+  // Subtle team-coloured glow wash across stands during a goal
+  if (goalFlash > 0.05 && scoringTeam && TEAMS[scoringTeam]) {
+    const teamCol = TEAMS[scoringTeam].primary;
+    ctx.save();
+    ctx.globalAlpha = 0.22 * goalFlash;
+    ctx.fillStyle = teamCol;
+    ctx.fillRect(0, standTop, cam.width, standBot - standTop);
+    ctx.restore();
+  }
 
   // Subtle horizontal concrete step lines
   ctx.strokeStyle = 'rgba(255,255,255,0.06)';
@@ -137,16 +148,35 @@ function drawCrowdStands(ctx, cam, fans, time, goalFlash) {
     ctx.stroke();
   }
 
-  // Animated fans
+  // Animated fans (scoring team fans jump high with arms raised in celebration)
   const rowStep = (standBot - standTop - 16) / 5;
+  const scorePalette = scoringTeam && TEAMS[scoringTeam] ? TEAMS[scoringTeam] : null;
   for (const f of fans) {
     const fx = farL.x * 0.35 + f.u * (cam.width - farL.x * 0.7);
-    const baseY = standTop + 14 + f.row * rowStep;
-    const bounceAmp = goalFlash > 0.05 ? 4.8 * goalFlash : 1.1;
-    const bounce = Math.abs(Math.sin(time * (f.speed + goalFlash * 6) + f.phase)) * bounceAmp;
+    const baseY = standTop + 15 + f.row * rowStep;
+    const isCheering = goalFlash > 0.05 && (
+      !scoringTeam || f.team === scoringTeam || (f.team === 'neutral' && ((f.row + Math.floor(f.u * 20)) % 2 === 0))
+    );
+    const bounceAmp = isCheering ? 8.2 * goalFlash : (goalFlash > 0.05 ? 2.0 * goalFlash : 1.1);
+    const bounce = Math.abs(Math.sin(time * (f.speed + (isCheering ? 7.5 : goalFlash * 4)) + f.phase)) * bounceAmp;
     const fy = baseY - bounce;
 
-    ctx.fillStyle = f.color;
+    // Raised arms & waving scarves in scoring team colour when cheering a goal
+    if (isCheering && scorePalette) {
+      const armCol = f.team === scoringTeam ? f.color : scorePalette.accent;
+      ctx.strokeStyle = armCol;
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      const wave = Math.sin(time * 11 + f.phase) * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(fx - 3.6, fy - 1.5);
+      ctx.lineTo(fx - 7.0 + wave, fy - 9.2);
+      ctx.moveTo(fx + 3.6, fy - 1.5);
+      ctx.lineTo(fx + 7.0 - wave, fy - 9.2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isCheering && f.team === 'neutral' && scorePalette ? scorePalette.primary : f.color;
     ctx.beginPath();
     ctx.roundRect(fx - 4.2, fy - 3, 8.4, 7.5, 2.5);
     ctx.fill();
@@ -157,24 +187,24 @@ function drawCrowdStands(ctx, cam, fans, time, goalFlash) {
     ctx.fill();
 
     // Camera flash shimmer in crowd
-    const flashGate = goalFlash > 0.05 ? 0.72 : 0.992;
+    const flashGate = goalFlash > 0.05 ? 0.68 : 0.992;
     const sparkle = Math.sin(time * 13 + f.flashPhase) * Math.sin(time * 7.3 + f.phase * 3);
     if (sparkle > flashGate) {
-      const r = goalFlash > 0.05 ? 14 : 5.5;
+      const r = goalFlash > 0.05 ? 16 : 5.5;
       const fl = ctx.createRadialGradient(fx, fy - 4, 0.6, fx, fy - 4, r);
       fl.addColorStop(0, 'rgba(255,255,255,1)');
-      fl.addColorStop(0.38, 'rgba(205,242,255,0.75)');
+      fl.addColorStop(0.38, 'rgba(205,242,255,0.8)');
       fl.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = fl;
       ctx.beginPath();
       ctx.arc(fx, fy - 4, r, 0, Math.PI * 2);
       ctx.fill();
       if (goalFlash > 0.05) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(fx - r * 0.8, fy - 4); ctx.lineTo(fx + r * 0.8, fy - 4);
-        ctx.moveTo(fx, fy - 4 - r * 0.8); ctx.lineTo(fx, fy - 4 + r * 0.8);
+        ctx.moveTo(fx - r * 0.85, fy - 4); ctx.lineTo(fx + r * 0.85, fy - 4);
+        ctx.moveTo(fx, fy - 4 - r * 0.85); ctx.lineTo(fx, fy - 4 + r * 0.85);
         ctx.stroke();
       }
     }
@@ -372,7 +402,7 @@ function drawPitchMarkings(ctx, cam, time) {
 
 export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
   const gx = side * PITCH.halfW;
-  const bx = side * (PITCH.halfW + PITCH.goalDepth + bulge * 3.1);
+  const bx = side * (PITCH.halfW + PITCH.goalDepth + bulge * 4.4);
   const yFar = -PITCH.goalHalfY;
   const yNear = PITCH.goalHalfY;
   const h = PITCH.goalHeight;
@@ -398,10 +428,10 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
     ctx.closePath();
     ctx.fill();
 
-    // Back net & far-side net mesh (curved outward when bulging)
-    drawNetQuad(ctx, blT, bnT, bnB, blB, 7, 5, bulge, side * bulge * 14);
-    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.5, side * bulge * 6);
-    drawNetQuad(ctx, flT, fnT, bnT, blT, 7, 3, bulge * 0.4, side * bulge * 6);
+    // Back net & far-side net mesh (dramatic curved billow when bulging)
+    drawNetQuad(ctx, blT, bnT, bnB, blB, 7, 5, bulge, side * bulge * 22);
+    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.6, side * bulge * 10);
+    drawNetQuad(ctx, flT, fnT, bnT, blT, 7, 3, bulge * 0.5, side * bulge * 10);
 
     // Back support frame
     ctx.strokeStyle = 'rgba(215, 228, 240, 0.72)';
@@ -435,17 +465,18 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
 }
 
 function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0) {
-  ctx.fillStyle = bulge > 0.1 ? 'rgba(235, 248, 255, 0.28)' : 'rgba(225, 240, 255, 0.14)';
+  ctx.fillStyle = bulge > 0.1 ? 'rgba(235, 248, 255, 0.34)' : 'rgba(225, 240, 255, 0.14)';
   ctx.beginPath();
   ctx.moveTo(p0.x, p0.y);
-  ctx.lineTo(p1.x, p1.y);
-  ctx.lineTo(p2.x, p2.y);
-  ctx.lineTo(p3.x, p3.y);
+  ctx.quadraticCurveTo((p0.x + p1.x) * 0.5 + curveX * 0.6, (p0.y + p1.y) * 0.5, p1.x, p1.y);
+  ctx.quadraticCurveTo((p1.x + p2.x) * 0.5 + curveX, (p1.y + p2.y) * 0.5, p2.x, p2.y);
+  ctx.quadraticCurveTo((p2.x + p3.x) * 0.5 + curveX * 0.6, (p2.y + p3.y) * 0.5, p3.x, p3.y);
+  ctx.quadraticCurveTo((p3.x + p0.x) * 0.5 + curveX * 0.2, (p3.y + p0.y) * 0.5, p0.x, p0.y);
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = bulge > 0.1 ? 'rgba(255, 255, 255, 0.62)' : 'rgba(240, 248, 255, 0.44)';
-  ctx.lineWidth = bulge > 0.1 ? 1.25 : 1;
+  ctx.strokeStyle = bulge > 0.1 ? 'rgba(255, 255, 255, 0.72)' : 'rgba(240, 248, 255, 0.44)';
+  ctx.lineWidth = bulge > 0.1 ? 1.4 : 1;
   const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   for (let i = 1; i < cols; i++) {
     const t = i / cols;

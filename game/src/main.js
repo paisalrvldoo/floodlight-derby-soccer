@@ -155,7 +155,8 @@ function render() {
   const H = cam.height;
   ctx.clearRect(0, 0, W, H);
 
-  drawStadiumAndPitch(ctx, cam, world.fans, world.time, world.celebration.flashIntensity);
+  const scoringTeam = world.celebration.flashIntensity > 0.05 ? world.celebration.teamId : null;
+  drawStadiumAndPitch(ctx, cam, world.fans, world.time, world.celebration.flashIntensity, scoringTeam);
 
   // Draw goal back nets before entities so balls inside the goal sit authentically inside the net
   drawGoal(ctx, cam, -1, world.ball.netBulgeLeft, 'back');
