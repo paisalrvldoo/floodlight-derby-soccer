@@ -156,13 +156,13 @@ export function drawFoxCrest(ctx, cx, cy, r) {
 
 function drawPlayerMeters(ctx, height, player, shotCharge) {
   const x = 18;
-  const y = height - 64;
-  const w = 236;
-  const h = 48;
+  const y = height - 66;
+  const w = 258;
+  const h = 50;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 15, 28, 0.82)';
-  ctx.strokeStyle = 'rgba(124, 224, 255, 0.38)';
+  ctx.fillStyle = 'rgba(8, 15, 28, 0.86)';
+  ctx.strokeStyle = 'rgba(124, 224, 255, 0.42)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 8);
@@ -172,30 +172,36 @@ function drawPlayerMeters(ctx, height, player, shotCharge) {
   // Player jersey badge
   ctx.fillStyle = TEAMS.home.primary;
   ctx.beginPath();
-  ctx.roundRect(x + 8, y + 8, 34, 32, 6);
+  ctx.roundRect(x + 8, y + 9, 34, 32, 6);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 17px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(player.number), x + 25, y + 25);
+  ctx.fillText(String(player.number), x + 25, y + 26);
 
-  // Player name + stamina bar
+  const labelX = x + 50;
+  const barX = x + 106;
+  const barW = 140;
+
   ctx.fillStyle = '#eaf6ff';
-  ctx.font = '800 11px system-ui, sans-serif';
+  ctx.font = '800 10.5px system-ui, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`${player.name} · STAMINA`, x + 50, y + 14);
+  ctx.fillText(player.name, labelX, y + 14);
+  ctx.fillStyle = 'rgba(190, 220, 245, 0.8)';
+  ctx.font = '700 9.5px system-ui, sans-serif';
+  ctx.fillText('STAMINA', labelX, y + 26);
+  ctx.fillText('POWER', labelX, y + 39);
 
-  const barX = x + 50;
-  const barW = 174;
+  // Stamina bar
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  ctx.fillRect(barX, y + 21, barW, 7);
+  ctx.fillRect(barX, y + 22, barW, 7);
   ctx.fillStyle = player.stamina > 0.35 ? '#2be68b' : '#ff6b4a';
-  ctx.fillRect(barX, y + 21, barW * Math.max(0, Math.min(1, player.stamina)), 7);
+  ctx.fillRect(barX, y + 22, barW * Math.max(0, Math.min(1, player.stamina)), 7);
 
   // Shot power bar
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  ctx.fillRect(barX, y + 33, barW, 7);
+  ctx.fillRect(barX, y + 35, barW, 7);
   const pwr = Math.max(0, Math.min(1, shotCharge));
   if (pwr > 0.01) {
     const pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
@@ -203,7 +209,7 @@ function drawPlayerMeters(ctx, height, player, shotCharge) {
     pg.addColorStop(0.55, '#ffd54f');
     pg.addColorStop(1, '#ff5722');
     ctx.fillStyle = pg;
-    ctx.fillRect(barX, y + 33, barW * pwr, 7);
+    ctx.fillRect(barX, y + 35, barW * pwr, 7);
   }
   ctx.restore();
 }

@@ -195,7 +195,7 @@ export function drawBall(ctx, cam, ball) {
   const ground = worldToScreen(cam, ball.x, ball.y, 0);
   const pos = worldToScreen(cam, ball.x, ball.y, ball.z);
   const s = pos.scale * (cam.height / 800);
-  const r = Math.max(7.5, 11.8 * s);
+  const r = Math.max(8.5, 13.2 * s);
 
   ctx.save();
 
@@ -218,10 +218,10 @@ export function drawBall(ctx, cam, ball) {
   }
 
   // Separated ground shadow showing height z clearly
-  const heightShrink = Math.max(0.45, 1 - ball.z * 0.055);
-  ctx.fillStyle = `rgba(2, 12, 6, ${Math.max(0.18, 0.48 - ball.z * 0.03)})`;
+  const heightShrink = Math.max(0.55, 1 - ball.z * 0.045);
+  ctx.fillStyle = `rgba(2, 12, 6, ${Math.max(0.28, 0.56 - ball.z * 0.028)})`;
   ctx.beginPath();
-  ctx.ellipse(ground.x, ground.y + 1.5 * s, r * 1.15 * heightShrink, r * 0.48 * heightShrink, 0, 0, Math.PI * 2);
+  ctx.ellipse(ground.x, ground.y + 1.5 * s, r * 1.18 * heightShrink, r * 0.52 * heightShrink, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Subtle glow ring when airborne at high speed so the ball reads at thumbnail size

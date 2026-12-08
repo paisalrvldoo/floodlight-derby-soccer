@@ -105,9 +105,9 @@ export function drawFullTimeScreen(ctx, width, height, world) {
   const y = 78;
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  ctx.shadowBlur = 22;
-  ctx.fillStyle = 'rgba(7, 14, 27, 0.9)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = 'rgba(7, 14, 27, 0.96)';
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 14);
   ctx.fill();

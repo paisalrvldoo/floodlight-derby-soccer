@@ -157,18 +157,26 @@ function drawCrowdStands(ctx, cam, fans, time, goalFlash) {
     ctx.fill();
 
     // Camera flash shimmer in crowd
-    const flashGate = goalFlash > 0.05 ? 0.91 : 0.992;
+    const flashGate = goalFlash > 0.05 ? 0.72 : 0.992;
     const sparkle = Math.sin(time * 13 + f.flashPhase) * Math.sin(time * 7.3 + f.phase * 3);
     if (sparkle > flashGate) {
-      const r = goalFlash > 0.05 ? 9.5 : 5.5;
-      const fl = ctx.createRadialGradient(fx, fy - 4, 0.5, fx, fy - 4, r);
-      fl.addColorStop(0, 'rgba(255,255,255,0.98)');
-      fl.addColorStop(0.4, 'rgba(210,240,255,0.55)');
+      const r = goalFlash > 0.05 ? 14 : 5.5;
+      const fl = ctx.createRadialGradient(fx, fy - 4, 0.6, fx, fy - 4, r);
+      fl.addColorStop(0, 'rgba(255,255,255,1)');
+      fl.addColorStop(0.38, 'rgba(205,242,255,0.75)');
       fl.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = fl;
       ctx.beginPath();
       ctx.arc(fx, fy - 4, r, 0, Math.PI * 2);
       ctx.fill();
+      if (goalFlash > 0.05) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(fx - r * 0.8, fy - 4); ctx.lineTo(fx + r * 0.8, fy - 4);
+        ctx.moveTo(fx, fy - 4 - r * 0.8); ctx.lineTo(fx, fy - 4 + r * 0.8);
+        ctx.stroke();
+      }
     }
   }
 }
@@ -364,7 +372,7 @@ function drawPitchMarkings(ctx, cam, time) {
 
 export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
   const gx = side * PITCH.halfW;
-  const bx = side * (PITCH.halfW + PITCH.goalDepth + bulge * 1.9);
+  const bx = side * (PITCH.halfW + PITCH.goalDepth + bulge * 3.1);
   const yFar = -PITCH.goalHalfY;
   const yNear = PITCH.goalHalfY;
   const h = PITCH.goalHeight;
@@ -390,10 +398,10 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
     ctx.closePath();
     ctx.fill();
 
-    // Back net & far-side net mesh
-    drawNetQuad(ctx, blT, bnT, bnB, blB, 7, 5, bulge);
-    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.5);
-    drawNetQuad(ctx, flT, fnT, bnT, blT, 7, 3, bulge * 0.4);
+    // Back net & far-side net mesh (curved outward when bulging)
+    drawNetQuad(ctx, blT, bnT, bnB, blB, 7, 5, bulge, side * bulge * 14);
+    drawNetQuad(ctx, flT, blT, blB, flB, 4, 5, bulge * 0.5, side * bulge * 6);
+    drawNetQuad(ctx, flT, fnT, bnT, blT, 7, 3, bulge * 0.4, side * bulge * 6);
 
     // Back support frame
     ctx.strokeStyle = 'rgba(215, 228, 240, 0.72)';
@@ -426,8 +434,8 @@ export function drawGoal(ctx, cam, side, bulge = 0, layer = 'both') {
   ctx.restore();
 }
 
-function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge) {
-  ctx.fillStyle = bulge > 0.1 ? 'rgba(235, 248, 255, 0.24)' : 'rgba(225, 240, 255, 0.14)';
+function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge, curveX = 0) {
+  ctx.fillStyle = bulge > 0.1 ? 'rgba(235, 248, 255, 0.28)' : 'rgba(225, 240, 255, 0.14)';
   ctx.beginPath();
   ctx.moveTo(p0.x, p0.y);
   ctx.lineTo(p1.x, p1.y);
@@ -436,25 +444,29 @@ function drawNetQuad(ctx, p0, p1, p2, p3, cols, rows, bulge) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(240, 248, 255, 0.42)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = bulge > 0.1 ? 'rgba(255, 255, 255, 0.62)' : 'rgba(240, 248, 255, 0.44)';
+  ctx.lineWidth = bulge > 0.1 ? 1.25 : 1;
   const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   for (let i = 1; i < cols; i++) {
     const t = i / cols;
     const top = lerp(p0, p1, t);
     const bot = lerp(p3, p2, t);
+    const midX = (top.x + bot.x) * 0.5 + curveX * Math.sin(t * Math.PI);
+    const midY = (top.y + bot.y) * 0.5;
     ctx.beginPath();
     ctx.moveTo(top.x, top.y);
-    ctx.lineTo(bot.x, bot.y);
+    ctx.quadraticCurveTo(midX, midY, bot.x, bot.y);
     ctx.stroke();
   }
   for (let j = 1; j < rows; j++) {
     const t = j / rows;
     const left = lerp(p0, p3, t);
     const right = lerp(p1, p2, t);
+    const midX = (left.x + right.x) * 0.5 + curveX * Math.sin(t * Math.PI);
+    const midY = (left.y + right.y) * 0.5;
     ctx.beginPath();
     ctx.moveTo(left.x, left.y);
-    ctx.lineTo(right.x, right.y);
+    ctx.quadraticCurveTo(midX, midY, right.x, right.y);
     ctx.stroke();
   }
 }

@@ -107,19 +107,19 @@ export function drawGoalCelebration(ctx, width, height, cel) {
     const by = 78;
 
     ctx.shadowColor = team.primary;
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 28;
     const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-    grad.addColorStop(0, 'rgba(9, 17, 32, 0.94)');
-    grad.addColorStop(0.5, team.trim);
-    grad.addColorStop(1, 'rgba(9, 17, 32, 0.94)');
+    grad.addColorStop(0, '#0a2548');
+    grad.addColorStop(0.5, team.primary);
+    grad.addColorStop(1, '#0a2548');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.roundRect(bx, by, bw, bh, 14);
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    ctx.strokeStyle = team.accent;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
 
     // Big GOAL! typography
