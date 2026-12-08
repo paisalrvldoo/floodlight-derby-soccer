@@ -8,30 +8,41 @@
 
 /* Top-left broadcast scoreboard + match clock (~1.3x bold broadcast scale, compact) */
 .hud-scorebar {
-  position: absolute; top: 12px; left: 12px; display: flex; align-items: stretch; height: 56px;
-  border-radius: 11px; background: rgba(6, 13, 26, 0.96); overflow: hidden;
-  border: 2px solid rgba(212, 236, 255, 0.48); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
+  position: absolute; top: 12px; left: 12px; display: flex; align-items: stretch; height: 54px;
+  border-radius: 10px; overflow: hidden; backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, rgba(16, 29, 50, 0.94) 0%, rgba(6, 13, 25, 0.97) 100%);
+  border: 1.5px solid rgba(196, 228, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.72), 0 8px 24px rgba(0, 0, 0, 0.78);
 }
-.hud-score-main { display: flex; align-items: center; gap: 7px; padding-right: 9px; }
-.hud-chip { width: 10px; align-self: stretch; flex-shrink: 0; }
-.hud-chip-home { background: #24baff; }
-.hud-chip-away { background: #ff6b22; }
+.hud-score-main { display: flex; align-items: stretch; }
+.hud-chip { width: 9px; align-self: stretch; flex-shrink: 0; }
+.hud-chip-home { background: linear-gradient(90deg, #1098ff 0%, #38c9ff 68%, #f2faff 68%, #ffffff 100%); }
+.hud-chip-away { background: linear-gradient(90deg, #15171f 0%, #242733 32%, #ff641e 32%, #ff8a3d 100%); }
+.hud-team { display: flex; align-items: center; gap: 6px; padding: 0 9px; }
+.hud-team-home { background: linear-gradient(90deg, rgba(36, 186, 255, 0.24) 0%, rgba(36, 186, 255, 0.04) 100%); }
+.hud-team-away { background: linear-gradient(270deg, rgba(255, 107, 34, 0.24) 0%, rgba(255, 107, 34, 0.04) 100%); }
 .hud-crest { width: 24px; height: 24px; flex-shrink: 0; display: block; }
-.hud-team-short { font-size: 19px; font-weight: 900; letter-spacing: 0.3px; color: #f2f9ff; }
+.hud-team-short { font-size: 17px; font-weight: 900; letter-spacing: 0.7px; color: #f4faff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.hud-score-well {
+  display: flex; align-items: center; padding: 0 10px;
+  background: linear-gradient(180deg, rgba(3, 8, 17, 0.96) 0%, rgba(9, 19, 36, 0.96) 100%);
+  border-inline: 1px solid rgba(255, 255, 255, 0.14); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
 .hud-score-num {
-  font-size: 32px; font-weight: 900; padding: 0 5px; letter-spacing: 0.8px; line-height: 1;
-  font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  font-size: 29px; font-weight: 900; padding: 0 2px; letter-spacing: 1px; line-height: 1;
+  font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 .hud-clock-box {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-width: 98px; padding: 0 11px; background: rgba(16, 31, 56, 0.98);
-  border-left: 1.5px solid rgba(255, 255, 255, 0.16);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 92px; padding: 0 11px; border-left: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(180deg, rgba(22, 43, 76, 0.96) 0%, rgba(11, 23, 44, 0.98) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-.hud-half { font-size: 11.5px; font-weight: 900; letter-spacing: 0.8px; color: #7ce0ff; line-height: 1.1; }
-.hud-half.is-ft { color: #ffd54f; }
+.hud-half { padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: 0.9px; line-height: 1.2; background: rgba(36, 186, 255, 0.2); border: 1px solid rgba(124, 224, 255, 0.48); color: #9be8ff; }
+.hud-half.is-ft { background: rgba(255, 213, 79, 0.22); border-color: rgba(255, 213, 79, 0.72); color: #ffe074; }
 .hud-clock {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 22px; font-weight: 900; line-height: 1.12; font-variant-numeric: tabular-nums;
+  font-size: 20px; font-weight: 900; line-height: 1.06; font-variant-numeric: tabular-nums;
 }
 
 /* Compact broadcast "POWER SHOT" callout chip near airborne power shots */
@@ -51,57 +62,64 @@
   display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
 .hud-overhead-pill {
-  padding: 2px 8px; border-radius: 6px; background: rgba(6, 15, 28, 0.92);
-  border: 1.6px solid #5ef2ff; font-size: 12px; font-weight: 800; letter-spacing: 0.3px;
-  white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px 2px 3px; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(14, 27, 48, 0.95) 0%, rgba(5, 11, 22, 0.97) 100%);
+  border: 1.4px solid rgba(110, 234, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 10px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(4, 10, 20, 0.75);
 }
-.hud-overhead.is-charging .hud-overhead-pill { border-color: #ffd54f; color: #fff8d6; }
+.hud-overhead-num {
+  padding: 2px 4px; border-radius: 4px; background: linear-gradient(180deg, #34c7ff 0%, #1094e8 100%);
+  color: #041322; font-size: 10.5px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.hud-overhead-name { font-size: 11.5px; font-weight: 900; letter-spacing: 0.45px; color: #f6fbff; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92); }
+.hud-overhead.is-charging .hud-overhead-pill { border-color: #ffd54f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(255, 213, 79, 0.45), 0 3px 10px rgba(0, 0, 0, 0.85); }
+.hud-overhead.is-charging .hud-overhead-num { background: linear-gradient(180deg, #ffe26b 0%, #f5a623 100%); }
+.hud-overhead.is-charging .hud-overhead-name { color: #fff8d6; }
 .hud-overhead-stam {
-  width: 64px; height: 6px; padding: 1px; border-radius: 4px;
-  background: rgba(6, 15, 28, 0.92); border: 1.2px solid rgba(94, 242, 255, 0.72);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65); overflow: hidden;
+  width: 66px; height: 5px; padding: 1px; border-radius: 3px;
+  background: rgba(6, 15, 28, 0.94); border: 1px solid rgba(110, 234, 255, 0.74);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.72); overflow: hidden;
 }
 .hud-overhead.is-sprinting .hud-overhead-stam {
   border-color: #2be68b; box-shadow: 0 0 8px rgba(43, 230, 139, 0.55), 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 .hud-overhead-stam-fill { height: 100%; border-radius: 2px; background: #2be68b; }
 .hud-overhead-stam-fill.is-low { background: #ff6b4a; }
-.hud-overhead-arrow {
-  width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
-  border-top: 8px solid #5ef2ff; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
-}
-.hud-overhead.is-charging .hud-overhead-arrow { border-top-color: #ffd54f; }
+.hud-overhead-arrow { width: 15px; height: 9px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.88)); }
+.hud-arrow-fill { fill: #5ef2ff; }
+.hud-overhead.is-charging .hud-arrow-fill { fill: #ffd54f; }
 
 /* Bottom-left controlled player stamina + shot power meters */
 .hud-meters {
   position: absolute; left: 16px; bottom: 10px; display: flex; align-items: center; gap: 10px;
-  padding: 7px 12px 7px 8px; width: 252px; border-radius: 9px;
-  background: rgba(8, 15, 28, 0.92); border: 1.5px solid rgba(124, 224, 255, 0.44);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  padding: 7px 12px 7px 8px; width: 254px; border-radius: 10px; backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, rgba(16, 29, 50, 0.93) 0%, rgba(6, 13, 25, 0.96) 100%);
+  border: 1.5px solid rgba(132, 224, 255, 0.44); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.7);
 }
-.hud-meters.is-charging { border-color: rgba(255, 213, 79, 0.85); }
+.hud-meters.is-charging { border-color: rgba(255, 213, 79, 0.88); box-shadow: inset 0 1px 0 rgba(255, 245, 195, 0.35), 0 0 14px rgba(255, 213, 79, 0.3), 0 6px 20px rgba(0, 0, 0, 0.72); }
 .hud-jersey-badge {
-  width: 34px; height: 34px; border-radius: 7px; background: #24baff; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: 7px; background: linear-gradient(180deg, #32c5ff 0%, #1092e6 100%); flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.28);
 }
 .hud-bars-col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .hud-player-name { font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #eef7ff; line-height: 1; }
 .hud-bar-row { display: flex; align-items: center; gap: 6px; }
 .hud-bar-lbl { width: 48px; font-size: 9px; font-weight: 800; color: rgba(198, 226, 252, 0.88); }
-.hud-bar-track { flex: 1; height: 8px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.hud-bar-track { flex: 1; height: 8px; border-radius: 3px; background: rgba(3, 8, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); overflow: hidden; }
 .hud-bar-track.is-power { height: 9px; }
-.hud-bar-fill { height: 100%; border-radius: 3px; background: #2be68b; }
+.hud-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #1ed47b, #4cf29e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .hud-bar-fill.is-low { background: #ff6b4a; }
 .hud-bar-fill.is-power {
   background: linear-gradient(90deg, #3be882 0%, #ffd54f 55%, #ff5722 100%);
-  box-shadow: 0 0 8px rgba(255, 213, 79, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 8px rgba(255, 213, 79, 0.65);
 }
 
 /* Bottom-right controls strip */
 .hud-controls {
-  position: absolute; right: 16px; bottom: 12px; padding: 5px 11px; border-radius: 6px;
-  background: rgba(8, 15, 28, 0.82); border: 1px solid rgba(255, 255, 255, 0.18);
+  position: absolute; right: 16px; bottom: 12px; padding: 5px 11px; border-radius: 7px; backdrop-filter: blur(6px);
+  background: linear-gradient(180deg, rgba(14, 25, 44, 0.86) 0%, rgba(6, 12, 24, 0.9) 100%);
+  border: 1px solid rgba(190, 224, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.55);
   font-size: 11px; font-weight: 600; color: rgba(228, 242, 255, 0.9);
 }
 
@@ -116,13 +134,13 @@
 /* Top-centre GOAL! celebration banner */
 .hud-goal-banner {
   position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-  min-width: 316px; padding: 7px 22px 9px; border-radius: 13px; border: 2.2px solid #fff;
-  text-align: center; box-shadow: 0 6px 26px rgba(30, 167, 253, 0.65), 0 4px 16px rgba(0, 0, 0, 0.7);
+  min-width: 320px; padding: 7px 24px 9px; border-radius: 12px; border: 1.8px solid rgba(255, 255, 255, 0.88);
+  text-align: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 8px 28px rgba(30, 167, 253, 0.62), 0 4px 16px rgba(0, 0, 0, 0.76);
 }
-.hud-goal-banner.is-home { background: linear-gradient(135deg, #09254a 0%, #1ea7fd 50%, #09254a 100%); }
+.hud-goal-banner.is-home { background: linear-gradient(135deg, #071d3d 0%, #168be6 46%, #31beff 54%, #071d3d 100%); }
 .hud-goal-banner.is-away {
-  background: linear-gradient(135deg, #3b1206 0%, #ff6422 50%, #3b1206 100%);
-  box-shadow: 0 6px 26px rgba(255, 100, 34, 0.65), 0 4px 16px rgba(0, 0, 0, 0.7);
+  background: linear-gradient(135deg, #361005 0%, #e85517 46%, #ff8236 54%, #361005 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 28px rgba(255, 100, 34, 0.62), 0 4px 16px rgba(0, 0, 0, 0.76);
 }
 .hud-goal-title {
   font-size: 38px; font-weight: 900; line-height: 1.04; letter-spacing: 2px;
@@ -136,9 +154,10 @@
 /* Upper-middle compact Full-Time panel (sits cleanly over far stands above pitch play) */
 .hud-fulltime {
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-  width: 368px; padding: 8px 16px 9px; border-radius: 13px;
-  background: rgba(7, 14, 27, 0.96); border: 2px solid rgba(255, 213, 79, 0.78);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.78); text-align: center;
+  width: 368px; padding: 8px 16px 9px; border-radius: 12px; backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, rgba(16, 28, 48, 0.96) 0%, rgba(6, 13, 25, 0.97) 100%);
+  border: 1.6px solid rgba(255, 213, 79, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 200, 0.32), 0 10px 28px rgba(0, 0, 0, 0.82); text-align: center;
 }
 .hud-ft-head { font-size: 11.5px; font-weight: 900; letter-spacing: 1px; color: #ffd54f; }
 .hud-ft-score-row { display: flex; align-items: center; justify-content: space-between; margin: 3px 12px 5px; }
