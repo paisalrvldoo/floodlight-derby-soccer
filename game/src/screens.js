@@ -35,11 +35,11 @@ export function drawTitleScreen(ctx, width, height, time) {
   ctx.font = '800 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('5-A-SIDE NIGHT STADIUM SOCCER', width * 0.5, y + 30);
+  ctx.fillText('5-A-SIDE NIGHT STADIUM SOCCER · REAL-TIME 3D', width * 0.5, y + 30);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 44px system-ui, sans-serif';
-  ctx.fillText('FLOODLIGHT DERBY', width * 0.5, y + 72);
+  ctx.font = '900 42px system-ui, sans-serif';
+  ctx.fillText('FLOODLIGHT DERBY 3D', width * 0.5, y + 72);
 
   // Team matchup strip
   const midY = y + 126;
@@ -97,12 +97,12 @@ export function drawFullTimeScreen(ctx, width, height, world) {
   const { clock, stats } = world;
   const poss = getPossessionSplit(stats);
 
-  // Positioned in the upper-middle band (below scoreboard, above midfield/centre circle)
-  // so both left & right goals, players, ball, and top scoreboard remain completely visible.
-  const w = Math.min(440, width * 0.38);
-  const h = 216;
+  // Positioned cleanly in the upper-middle band (right of the top-left scoreboard, above pitch play)
+  // so both left & right goals, all players, ball, radar, and scoreboard remain unobstructed.
+  const w = Math.min(420, width * 0.35);
+  const h = 208;
   const x = (width - w) * 0.5;
-  const y = 78;
+  const y = 20;
 
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
